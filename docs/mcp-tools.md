@@ -78,7 +78,7 @@ Search is prefix-based, ANDs the words, covers text and LaTeX, and only returns 
 
 Errors are returned as tool errors with a next step (for example, "call list_regions to see valid region ids").
 
-**Sketch to diagram** (two-pass reading, INK-058, decision [0018](decisions/0018-sketch-two-pass.md)):
+**Sketch to diagram** (two-pass reading, INK-058, decision [0025](decisions/0025-sketch-two-pass.md)):
 - `get_region(include_sketch=true)` adds a `sketch` field, the server's pass-1 guess from the ink alone with no model call:
   - `nodes`: `[{id: N1.., box, element_ids, label_element_ids, label_text, confidence}]`
   - `arrows`: `[{id: A1.., from, to, head: "end"|"both"|null, tip, tail, element_ids, confidence}]`
@@ -89,7 +89,7 @@ Errors are returned as tool errors with a next step (for example, "call list_reg
 - The read follows arrow `links` one hop, so a flowchart split into one chunk per node still resolves its arrows. Drafts are left out.
 - The MCP prompt `sketch_to_diagram(region_id, mode)` gives the instructions. With `mode=two_pass` (default), the agent checks the guess, writes Mermaid that uses the marker ids, flags uncertain arrows, then calls `draw_diagram` anchored beside the sketch. With `mode=one_shot`, it uses the crop alone. INK-053's E2 experiment compares the two.
 
-`draw_diagram` needs the canvas open in a browser, because Mermaid is converted there (decision [0017](decisions/0017-draw-diagram-wait.md)). The API refuses anything that is not a flowchart (`flowchart` / `graph`): sequence, class and other diagram types would come back as one uneditable image. The tool polls the op until the browser acks it, for up to `wait_seconds`. Its errors are:
+`draw_diagram` needs the canvas open in a browser, because Mermaid is converted there (decision [0023](decisions/0023-draw-diagram-wait.md)). The API refuses anything that is not a flowchart (`flowchart` / `graph`): sequence, class and other diagram types would come back as one uneditable image. The tool polls the op until the browser acks it, for up to `wait_seconds`. Its errors are:
 - `Mermaid could not be parsed: <message>`, reported by the browser. No elements are drawn.
 - `No browser drew the diagram within N s … Open the canvas at <url>`. The op is set to `expired`, so a browser that connects later never draws it.
 - The API's own refusals: `not_flowchart`, `anchor_not_found`, `existing_element_id`.
