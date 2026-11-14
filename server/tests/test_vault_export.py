@@ -806,3 +806,29 @@ def test_new_blocks_go_above_the_related_notes_list(client, page):
     assert out.index(f"<!-- ink:{d['id']}") < out.index("## Related Notes")
     assert out.rstrip().endswith("- [[Linear Regression]]")
     assert inknote.validate(out) == []
+
+
+def test_a_written_note_sits_above_the_source_ink_and_survives_a_re_export(client, page):
+    # INK-215: the note a person reads is outside the markers; the blocks are the record below it
+    canvas = outline(client)
+    written = "## Summary\n\nGradient descent walks downhill.\n\n## Beyond the page\n\n- Adam adapts the step."
+    text = inknote.new_note(
+        canvas, "T", bodies_for(canvas), relates=["[[Linear Regression]]"], note=written
+    )
+    assert inknote.validate(text, strict=True) == []
+    first_block = text.index("<!-- ink:")
+    assert text.index("# T\n") < text.index("## Summary") < text.index("## Related Notes")
+    assert text.index("## Related Notes") < text.index("## Source ink") < first_block
+    page.elements += row("d", 3, y=1500)
+    page.put()
+    recognise(page.chunk_of("d0"), "adam")
+    d = page.chunk_of("d0")
+    out = inknote.apply(text, check(client, text), outline(client), {d["id"]: "- adam"})
+    assert (
+        out[: out.index("## Source ink")].split("---\n", 2)[2]
+        == text[: text.index("## Source ink")].split("---\n", 2)[2]
+    )
+    assert out.index("## Source ink") < out.index(f"<!-- ink:{d['id']}")  # new ink joins the record
+    for bad in ("a\n<!-- ink:x -->", "## Source ink\n\nmine", "an em — dash"):
+        with pytest.raises(inknote.NoteError):
+            inknote.new_note(canvas, "T", bodies_for(canvas), note=bad)

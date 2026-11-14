@@ -28,36 +28,55 @@ if anything below is unclear.
 - Personal notes are read by you, not by Gemini. Never ask for recognition of a canvas the user has
   not opted in (`INKBRIDGE_RECOGNIZE_DOCUMENTS` on the API).
 
-## Write like this vault
+## What a good export is
 
-This comes from the user's own notes in `$INKBRIDGE_VAULT` (the operating manual `_CLAUDE.md`, the library
-notes, the project hub `wiki/projects/Inkbridge.md`). Their canvas is their own thinking, so the note is
-theirs with the ink made searchable and structured, not a textbook rewrite.
+Two parts, written for two readers (INK-215, decision 0128).
 
-- **Keep their words.** A handwritten list stays a list in their wording; fix only a reading you can see
-  is wrong in the crop. Do not add facts they did not write. If they wrote a question, a gap or a
-  "to check" (for example "Gap in my knowledge", "Questions"), keep it as their question under a
-  heading of its own; never answer it inside their block (answers belong in Ask or in text outside
-  the markers, written only if they ask).
-- **Shape.** Atomic and heavily structured: one heading per block, short bullets, bold lead terms,
-  a table for anything compared, a ```` ```mermaid ```` flowchart for a diagram (the reading's
-  `->` relation lines are the edges; labels are the box texts; mark an unreadable box as
-  `(unreadable box)`). Maths as `$...$`. One idea per block, in their reading order.
-- **Voice.** Plain and direct, no padding, no emojis, no `---` separators in the body, no em or en
-  dashes, no arrows or middle dots in prose (write `->`, `-` and commas).
+**1. The note (for the person).** A note they would open again, written from the whole canvas, not
+chunk by chunk. It goes in a file passed as `--note` and lands under the title, outside the
+markers. Write it like this:
+
+- **Open with `## Summary`**: three to five plain lines saying what the page works out and what it
+  concludes. No "this note contains".
+- **Organise by idea, not by chunk.** Merge chunks that are one thought, order them the way the
+  argument runs (arrows and `links` from `read_canvas` tell you), give each idea a heading that says
+  something ("Strokes are the source of truth", not "Chunk 3").
+- **Explain, do not transcribe.** Turn their half-sentences into full, short sentences or tight
+  bullets. Keep their terms and their claims; where a reading is uncertain say so in a few words.
+- **One diagram per diagram.** A hand-drawn diagram becomes one ```` ```mermaid ```` flowchart built
+  from all its chunks and links together, never one fragment per chunk. Use a table for anything
+  compared, `$...$` for maths.
+- **`## Beyond the page`**: what they did not write but need: a definition they used without
+  stating, a mistake or contradiction on the page (say which line), the next thing worth learning,
+  two or three links (vault notes first, then the web if you have it). This is where the note
+  becomes more than their handwriting. Keep it clearly apart, so their own thinking and your
+  additions are never mixed.
+- **`## Open questions`**: the questions and gaps on the page, kept as theirs, each with a one-line
+  pointer toward an answer.
+- End each idea with a plain source link, `Source: [ink](DEEP_LINK)`, using the `deep_link` of its
+  main chunk. No callouts and no crop images in the note.
+
+**2. The source ink (for the sync).** One marker block per chunk, kept short: the chunk's reading
+tidied into a line or a few bullets, in their words, with nothing added. The helper puts these under
+`## Source ink` at the end of the note. Nobody reads them top to bottom; `check_sync` needs them to
+tell the user which ink changed.
+
+**Voice and vault rules (both parts).** Plain and direct, no padding, no emojis, no `---`
+separators in the body, no em or en dashes, no arrows or middle dots in prose (write `->`, `-` and
+commas). `$INKBRIDGE_VAULT/_CLAUDE.md` wins over this skill for folders, frontmatter and style.
+
 - **Callout first.** The `For future agent` callout says what the note holds, which canvas it came
-  from and how far to trust it: pass `--summary` (two or three lines, for example "Handwritten notes
-  on how Inkbridge stores and hashes ink. Diagram boxes were read by a model; check the crops before
-  quoting."). The helper adds the date and the provenance lines.
+  from and how far to trust it: pass `--summary` (two or three lines). The helper adds the date and
+  the provenance lines.
 - **Links.** Pass `--relates` with existing notes the canvas continues, found with the vault search
-  tool (`obsidian_search`) and `[[Inkbridge]]` when the canvas is about this project. They also
-  become the closing `## Related Notes` list. Choose `--index` from `indexes/*.base`; ask when two fit.
+  tool (`obsidian_search`) and `[[Inkbridge]]` when the canvas is about this project. They become
+  the `## Related Notes` list. Choose `--index` from `indexes/*.base`; ask when two fit.
 - **Where it lives.** `content/library/<title>.md`, `type: library`, `format: reference`,
   `publish: false`, `source: inkbridge`. Personal handwriting is never `publish: true`.
-- **Atoms are the user's call.** The vault keeps one idea per note in `wiki/concepts/` (`tags:
-  [concept]`, `index`, `relates`). After an export, list the two to five chunks that could stand as
-  atoms and ask before creating any. Do not touch `wiki/`, `indexes/`, `archive/` or the root
-  `index.md` without being asked, and do not edit the project hub: tell the user what you would add.
+- **Atoms are the user's call.** The vault keeps one idea per note in `wiki/concepts/`. After an
+  export, list the two to five ideas that could stand as atoms and ask before creating any. Do not
+  touch `wiki/`, `indexes/`, `archive/` or the root `index.md` without being asked, and do not edit
+  the project hub: tell the user what you would add.
 - **No daily note, no task, no board.** Report in chat.
 
 ## Setup
@@ -97,18 +116,17 @@ If it is not there, ask the user for the repo path.
 3. Save the outline for the helper: `python3 $H canvas --document ID > /tmp/inkb/canvas.json`.
    This is the same data as `read_canvas`, as JSON.
 4. First run `python3 $H rules --vault "$INKBRIDGE_VAULT"` and follow the approved rules when writing words (heading style, whether to keep the source-ink callout); they never change markers, provenance or the safety rules above.
-   Then write the words of each block into `/tmp/inkb/bodies.json` as `{chunk_id: markdown}`. Make it a
-   real study note, not a transcript:
-   - Start a block with a heading (`##` or `###`) when it opens a topic; that heading becomes its
-     `section`.
-   - Use bullet points for lists, `$...$` / `$$...$$` for maths (prefer the chunk's `latex`), and
-     a ```` ```mermaid ```` flowchart for a chunk you recognise as a diagram (boxes and arrows).
-   - Keep each block about its own chunk. Leave out a chunk only if it is noise; leave it out of
-     `bodies.json` too.
-5. Save the crops: `python3 $H crops /tmp/inkb/canvas.json --vault "$INKBRIDGE_VAULT"`. Chunks
-   without a stored crop are reported under `failed` and simply get no preview.
+   Then write two files (see "What a good export is"):
+   - `/tmp/inkb/note.md`: the note itself, from `## Summary` to `## Open questions`. No title line
+     (the helper writes it), no `## Related Notes`, no `## Source ink`, no ink markers.
+   - `/tmp/inkb/bodies.json`: `{chunk_id: markdown}`, the short source record of each chunk
+     (prefer the chunk's `latex` for maths). Leave out a chunk only if it is noise, or a
+     `kind: connector` chunk (a loose arrow).
+5. Do not save crops unless the user asks for image previews (then run
+   `python3 $H crops /tmp/inkb/canvas.json --vault "$INKBRIDGE_VAULT"` before step 6; each block
+   gets a folded `Source ink` callout).
 6. Build and check the note:
-   `python3 $H new /tmp/inkb/canvas.json /tmp/inkb/bodies.json --title "TITLE" --vault "$INKBRIDGE_VAULT" --index "[[X.base]]" --relates "[[A]]" --summary "WHAT IT HOLDS" --out "$INKBRIDGE_VAULT/content/library/TITLE.md"`,
+   `python3 $H new /tmp/inkb/canvas.json /tmp/inkb/bodies.json --note /tmp/inkb/note.md --title "TITLE" --vault "$INKBRIDGE_VAULT" --index "[[X.base]]" --relates "[[A]]" --summary "WHAT IT HOLDS" --out "$INKBRIDGE_VAULT/content/library/TITLE.md"`,
    then `python3 $H validate "$INKBRIDGE_VAULT/content/library/TITLE.md" --strict` (it must print
    `"valid": true`). Then call `obsidian_validate_note` on the note when the vault MCP is
    available; if it reports a failure, say so and do not call the export done.
@@ -143,11 +161,14 @@ If it is not there, ask the user for the repo path.
    `read_canvas` / `get_region` as above), and write only those into `/tmp/inkb/bodies.json`.
    `changed` with `reading: null` means no machine reading came back in time: look at the crop with
    `get_region`.
-4. Run `crops` again (new ink gets a new crop file), then
+4. Run `crops` again only if this note has crop previews, then
    `python3 $H apply NOTE.md /tmp/inkb/sync.json /tmp/inkb/canvas.json /tmp/inkb/bodies.json --vault "$INKBRIDGE_VAULT"`.
    Add `--recreate` only if the user asked for deleted blocks back. Then run `validate`.
 5. Report it the way the user sees it, for example "1 section updated, 2 hashes refreshed, 1 new,
    1 removed". If nothing changed, say so: the file is untouched.
+6. The written note above `## Source ink` is outside the markers, so `apply` never changes it. If
+   any block was rewritten, added or removed, say which parts of the written note are now out of
+   date and show the new wording in chat; edit the note only when the user says yes.
 
 ## Without the helper (Claude Desktop, no shell)
 
@@ -161,7 +182,8 @@ Follow `docs/vault-note-format.md` by hand:
   longer matches `body`; add a `[!conflict]` callout with the new reading instead.
 - Write the frontmatter line `inkbridge: {"canvas": ..., "exported": ..., "chunks": [...]}` as one
   line of JSON.
-- Write one marker block per chunk.
+- Write the note itself under the title, then `## Related Notes`, then `## Source ink` with one
+  marker block per chunk.
 - On re-export, edit only the blocks and the `inkbridge:` line that `check_sync` points at.
 
 Learning (the export profile and `rules`) needs the helper; without it, skip learning.
