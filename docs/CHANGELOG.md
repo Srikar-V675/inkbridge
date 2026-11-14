@@ -2,6 +2,14 @@
 
 Versions are design rounds, not releases. Ticket numbers are `INK-xxx`; decisions are in `docs/decisions/`.
 
+## Solid wave (14 Nov, INK-187, INK-212 to INK-215)
+
+- `read_canvas` overview shows the arrows between chunks.
+- Mermaid drafts keep their proportions at handwriting size.
+- The Ask runner can search the web for questions and teaches beyond the page (`INKBRIDGE_RUNNER_WEB=0` to switch off).
+- Chunker v2 keeps a later note in another pen out of the chunk above it.
+- Exports are a written note above the source ink; crop previews are opt-in.
+
 ## Freeze (13 Nov 2026)
 
 - Proactive offers are off by default (`INKBRIDGE_OFFERS=1` turns them on). INK-206, 0121.
