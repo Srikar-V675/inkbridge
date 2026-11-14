@@ -159,3 +159,25 @@ export function wrapText(text: string, maxChars?: number): string {
     })
     .join("\n");
 }
+
+/** Mermaid lays a flowchart out well at this font size; other sizes are that layout scaled (INK-213). */
+export const MERMAID_BASE_FONT = 20;
+
+const SCALED = ["x", "y", "width", "height", "fontSize"] as const;
+
+/**
+ * Scale converter skeletons by `f`: positions, sizes, arrow points and font sizes, labels included.
+ * The Mermaid layout keeps its gaps fixed while boxes grow with the font, so a diagram sized from
+ * big handwriting came out clumped; laid out at the base size and scaled, it keeps its proportions.
+ */
+export function scaleSkeleton<T extends Record<string, unknown>>(elements: readonly T[], f: number): T[] {
+  if (f === 1) return [...elements];
+  const scale = (e: Record<string, unknown>): Record<string, unknown> => {
+    const out: Record<string, unknown> = { ...e };
+    for (const k of SCALED) if (typeof out[k] === "number") out[k] = (out[k] as number) * f;
+    if (Array.isArray(out.points)) out.points = (out.points as number[][]).map((p) => p.map((c) => c * f));
+    if (out.label && typeof out.label === "object") out.label = scale(out.label as Record<string, unknown>);
+    return out;
+  };
+  return elements.map((e) => scale(e) as T);
+}

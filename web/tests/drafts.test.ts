@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   markDraft,
   opFontSize,
+  scaleSkeleton,
   wrapText,
   prefixIds,
   measureDrafts,
@@ -99,5 +100,19 @@ describe("wrapText", () => {
     assert.deepEqual(wrapText("x".repeat(70), 50).split("\n").map((l) => l.length), [50, 20]);
     assert.equal(wrapText("x".repeat(70), undefined), "x".repeat(70));
     assert.equal(wrapText("x".repeat(70), 0), "x".repeat(70));
+  });
+});
+
+describe("scaleSkeleton (INK-213)", () => {
+  it("scales positions, sizes, points and font sizes, labels included, and leaves the rest", () => {
+    const [box, arrow] = scaleSkeleton(
+      [
+        { type: "rectangle", id: "a", x: 10, y: 20, width: 100, height: 40, label: { text: "docs", fontSize: 20 } },
+        { type: "arrow", x: 110, y: 40, points: [[0, 0], [50, 10]], start: { id: "a" }, strokeWidth: 2 },
+      ],
+      2,
+    );
+    assert.deepEqual(box, { type: "rectangle", id: "a", x: 20, y: 40, width: 200, height: 80, label: { text: "docs", fontSize: 40 } });
+    assert.deepEqual(arrow, { type: "arrow", x: 220, y: 80, points: [[0, 0], [100, 20]], start: { id: "a" }, strokeWidth: 2 });
   });
 });

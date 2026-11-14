@@ -2,7 +2,7 @@
 import { convertToExcalidrawElements } from "@excalidraw/excalidraw";
 import { timed } from "../lib/timing";
 import { layoutGraph, type GraphIR } from "./graphLayout";
-import { measureDrafts, opFontSize, wrapText, type DraftElement, type PendingOp } from "./drafts";
+import { MERMAID_BASE_FONT, measureDrafts, opFontSize, scaleSkeleton, wrapText, type DraftElement, type PendingOp } from "./drafts";
 
 type Skeleton = Parameters<typeof convertToExcalidrawElements>[0];
 
@@ -24,8 +24,10 @@ async function skeletonFor(op: PendingOp, fontSize: number): Promise<Skeleton> {
   const { parseMermaidToExcalidraw } = await import("@excalidraw/mermaid-to-excalidraw");
   let parsed: Awaited<ReturnType<typeof parseMermaidToExcalidraw>>;
   try {
+    // Laid out at the base font, then scaled to the handwriting: at a big font the layout keeps
+    // its small gaps and the diagram comes out clumped (INK-213).
     parsed = await parseMermaidToExcalidraw(source, {
-      themeVariables: { fontSize: `${fontSize}px` },
+      themeVariables: { fontSize: `${MERMAID_BASE_FONT}px` },
     });
   } catch (e) {
     throw new Error(`Mermaid could not be parsed: ${e instanceof Error ? e.message : String(e)}`);
@@ -34,7 +36,7 @@ async function skeletonFor(op: PendingOp, fontSize: number): Promise<Skeleton> {
   if (parsed.elements.some((e) => e.type === "image")) {
     throw new Error("Only Mermaid flowcharts are supported");
   }
-  return parsed.elements as Skeleton;
+  return scaleSkeleton(parsed.elements as never, fontSize / MERMAID_BASE_FONT) as Skeleton;
 }
 
 /**
