@@ -567,3 +567,36 @@ def test_scribble_next_to_a_word_joins_it():
     assert analyse(els).kinds["sc"] == "scribble"
     mine = [c for c in chunk_scene(els, V2).chunks if "a" in c]
     assert len(mine) == 1 and "sc" in mine[0]
+
+
+# -- INK-214: a next line in another pen, written much later, is not the same idea ---------------
+
+
+def _rows(colour_b="#2f55b8", later_ms=20_000, n_b=4, y_b=30, x_b=0):
+    a = [stroke(f"a{i}", i * 14, 0, strokeColor="#2e2d2b", updated=1_000) for i in range(5)]
+    b = [
+        stroke(f"b{i}", x_b + i * 14, y_b, strokeColor=colour_b, updated=1_000 + later_ms)
+        for i in range(n_b)
+    ]
+    return a + b
+
+
+def _v2(els, **kw):
+    return chunk_scene(els, ChunkerConfig.v2(**kw)).chunks
+
+
+def test_a_next_line_in_another_colour_written_later_is_its_own_chunk():
+    assert len(_v2(_rows())) == 2
+    assert len(_v2(_rows(), colour_gap_s=None)) == 1  # the rule off: geometry alone joins them
+
+
+def test_colour_or_time_alone_never_splits_and_the_same_line_always_joins():
+    assert len(_v2(_rows(colour_b="#2E2D2B"))) == 1  # same pen later (case ignored)
+    assert len(_v2(_rows(later_ms=2_000))) == 1  # another pen straight away: an annotation
+    assert len(_v2(_rows(y_b=0, x_b=5 * 14))) == 1  # the same line continues in another pen
+    plain = [{k: v for k, v in e.items() if k not in ("strokeColor", "updated")} for e in _rows()]
+    assert len(_v2(plain)) == 1  # no colour or time on the element: nothing to go on
+
+
+def test_a_lone_mark_in_another_pen_goes_back_to_its_neighbour():
+    assert len(_v2(_rows(n_b=1))) == 1

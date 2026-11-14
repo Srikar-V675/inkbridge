@@ -28,6 +28,26 @@ _MAX_SAMPLES = 256
 _SCRIBBLE_NEAR = 0.8  # in T (start value, INK-203)
 
 
+def _same_line(a: Box, b: Box) -> bool:
+    overlap = min(a[3], b[3]) - max(a[1], b[1])  # vertical overlap
+    return overlap > 0 and overlap >= 0.5 * min(a[3] - a[1], b[3] - b[1])
+
+
+def _later_in_another_colour(a: dict[str, Any], b: dict[str, Any], gap_s: float | None) -> bool:
+    """True when two elements differ in stroke colour and were last written more than `gap_s`
+    apart: a note added afterwards in another pen, not the next line of the same thought
+    (INK-214). Unknown colour or time never counts."""
+    if gap_s is None:
+        return False
+    ca, cb = a.get("strokeColor"), b.get("strokeColor")
+    ta, tb = a.get("updated"), b.get("updated")
+    if not (isinstance(ca, str) and isinstance(cb, str) and ca.lower() != cb.lower()):
+        return False
+    if not all(isinstance(v, int | float) and not isinstance(v, bool) for v in (ta, tb)):
+        return False
+    return abs(ta - tb) > gap_s * 1000
+
+
 def _threshold(a: Box, b: Box, t: float, cfg: ChunkerConfig, underline: bool) -> float | None:
     gx = max(a[0] - b[2], b[0] - a[2], 0.0)
     gy = max(a[1] - b[3], b[1] - a[3], 0.0)
@@ -139,6 +159,8 @@ def cluster_lines(
             cache[i] = _samples(live[i], t)
         return cache[i]
 
+    refused: list[tuple[int, int]] = []  # pairs only the colour-and-time rule kept apart
+
     def joins(i: int, j: int) -> bool:
         a, b = boxes[i], boxes[j]
         if (
@@ -153,6 +175,9 @@ def cluster_lines(
         limit = _threshold(a, b, t, config, "underline" in (kind[i], kind[j]))
         if limit is None:
             return False
+        if not _same_line(a, b) and _later_in_another_colour(live[i], live[j], config.colour_gap_s):
+            refused.append((i, j))
+            return False  # under or beside, but another pen much later: not this idea (INK-214)
         if is_long[i] or is_long[j]:
             return _ink_below(samples(i), a, samples(j), b, limit)
         return True
@@ -249,6 +274,17 @@ def cluster_lines(
                         break  # one member joined, so the whole single-group cell did
             if rep is None and all(uf.find(m) == root for m in members):
                 single[key] = members[0]
+
+    # A lone mark the rule cut off (a bullet or a tick in another pen) is no idea of its own: it
+    # goes back to the neighbour it touched.
+    size: dict[int, int] = {}
+    for i in range(len(live)):
+        size[uf.find(i)] = size.get(uf.find(i), 0) + 1
+    for i, j in sorted(refused):
+        if uf.find(i) != uf.find(j) and 1 in (size[uf.find(i)], size[uf.find(j)]):
+            total = size[uf.find(i)] + size[uf.find(j)]
+            uf.union(i, j)
+            size[uf.find(i)] = total
 
     found: dict[int, list[str]] = {}
     for i, eid in enumerate(ids):
