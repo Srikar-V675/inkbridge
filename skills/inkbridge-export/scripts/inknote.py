@@ -7,7 +7,7 @@ the markers, and every block that did not change, stays byte-identical.
 
     inknote.py canvas   [--api URL] [--document ID]            # GET /documents/{id}/chunks
     inknote.py crops    --vault DIR CANVAS_JSON [--api URL] [--ids ID ...]
-    inknote.py new      --title T CANVAS_JSON BODIES_JSON [--vault DIR] [--out NOTE]
+    inknote.py new      --title T CANVAS_JSON BODIES_JSON [--vault DIR] [--out NOTE] [--note NOTE_MD]
                         [--index "[[X.base]]"] [--relates "[[A]]" ...]   # refuses an existing NOTE
     inknote.py validate NOTE [--strict]                      # --strict: the vault frontmatter too
     inknote.py sync     NOTE [--api URL] [--wait S]             # POST check_sync, prints result
@@ -59,6 +59,7 @@ FUTURE_AGENT = (
     "> user's and is never changed.\n"
 )
 FORMATS = {"course", "book", "video", "reference"}
+SOURCE_HEADING = "## Source ink"  # the per-chunk record sits under it, after the written note
 
 
 class NoteError(ValueError):
@@ -426,8 +427,13 @@ def new_note(
     relates: tuple | list = (),
     date: str | None = None,
     summary: str | None = None,
+    note: str | None = None,
 ) -> str:
     """A fresh note with one block per chunk that has a body, in the canvas's reading order.
+
+    `note` (INK-215) is the note a person reads: prose written from the whole canvas. It goes
+    under the title, outside the markers, so it is never rewritten; the per-chunk blocks then sit
+    at the end under `## Source ink` as the record the sync works on.
 
     `summary` is what the vault's own notes put in their `For future agent` callout: what the note
     holds, when it was saved and how far to trust it. It goes in front of the provenance lines.
@@ -469,9 +475,19 @@ def new_note(
             + FUTURE_AGENT.split("\n", 1)[1]
         )
     head = "---\n" + "\n".join(fm) + f"\n---\n{callout}\n# {title}\n\n"
-    text = head + "\n".join(rendered[c["id"]] for c in chunks)
-    if relates:  # the vault's notes close with a Related Notes list
-        text = text.rstrip("\n") + "\n\n## Related Notes\n" + "".join(f"- {r}\n" for r in relates)
+    blocks = "\n".join(rendered[c["id"]] for c in chunks)
+    related = "## Related Notes\n" + "".join(f"- {r}\n" for r in relates) if relates else ""
+    if note and note.strip():
+        _check_words("note", note)
+        _check_markers("note", note)
+        if any(ln.strip() == SOURCE_HEADING for ln in note.splitlines()):
+            raise NoteError(f"the note must not have its own {SOURCE_HEADING!r} heading")
+        parts = [note.strip("\n") + "\n", related, f"{SOURCE_HEADING}\n\n{blocks}"]
+        text = head + "\n".join(p for p in parts if p)
+    else:
+        text = head + blocks
+        if related:  # the vault's notes close with a Related Notes list
+            text = text.rstrip("\n") + "\n\n" + related
     return _checked(_refresh_sections(text), strict=True)
 
 
@@ -966,6 +982,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--index")
     s.add_argument("--relates", nargs="*", default=[])
     s.add_argument("--summary", help="what the note holds, for its For future agent callout")
+    s.add_argument("--note", help="markdown file: the written note, placed above the source ink")
     s = sub.add_parser("validate")
     s.add_argument("note")
     s.add_argument("--strict", action="store_true")
@@ -1011,6 +1028,7 @@ def main(argv: list[str] | None = None) -> int:
                 a.index,
                 a.relates,
                 summary=a.summary,
+                note=_read(a.note) if a.note else None,
             )
             _write(note, a.out)
         elif a.cmd == "validate":
