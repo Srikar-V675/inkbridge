@@ -32,12 +32,19 @@ class ChunkerConfig:
         0.5  # a line below joins when closer than this * T and the boxes overlap in x
     )
     long_stroke: float = 4.0  # a stroke longer than this * T joins by its ink, not its box
+    # v2 only (INK-214, decision 0127). None = off. Seconds: a next-line join (never a same-line
+    # one) is refused when the two elements differ in stroke colour and were written further apart
+    # than this. Start value from one real page; E5 tunes it.
+    colour_gap_s: float | None = None
 
     @classmethod
     def v2(cls, **kw: Any) -> "ChunkerConfig":
         """The v2 settings: connectors merge only when a tick (1 T) and link within 2 T."""
         return cls(
-            version="v2", arrow_merge=1.0, link_reach=2.0, **{"next_line": 2.0, "k": 2.0, **kw}
+            version="v2",
+            arrow_merge=1.0,
+            link_reach=2.0,
+            **{"next_line": 2.0, "k": 2.0, "colour_gap_s": 8.0, **kw},
         )
 
     def __post_init__(self) -> None:
