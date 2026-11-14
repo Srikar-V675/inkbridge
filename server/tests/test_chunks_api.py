@@ -101,6 +101,23 @@ def test_links_are_listed_on_the_chunk_they_leave(client):
     assert a["links"] == [link] and b["links"] == []
 
 
+def test_overview_draws_the_arrows_between_chunks(client):
+    # INK-212: connectors are in no chunk crop, so the overview draws them itself
+    Canvas(client, [rect("a", 0, 0, 100, 100), rect("b", 2000, 0, 100, 100)])
+    r = client.get("/documents/default/overview", params={"max_width": 600})
+    assert imaging._LINK not in colours(r.content, max_width=600)
+    Canvas(
+        client,
+        [
+            rect("a", 0, 0, 100, 100),
+            rect("b", 2000, 0, 100, 100),
+            arrow("arr", 100, 50, 1900, start="a", end="b"),
+        ],
+    )
+    r = client.get("/documents/default/overview", params={"max_width": 600})
+    assert imaging._LINK in colours(r.content, max_width=600)
+
+
 def test_deep_links_use_the_configured_base(client, monkeypatch):
     page(client)
     first = outline(client)["chunks"][0]

@@ -97,14 +97,19 @@ OVERVIEW_PAD = 16  # canvas px around the chunks
 OVERVIEW_MAX_PIXELS = 16_000_000  # about 48 MB as RGB, whatever the canvas's shape
 _STALE = (230, 140, 0)
 _BOX = (120, 120, 120)
+_LINK = (40, 40, 40)  # arrows between chunks (INK-212)
 
 
 def overview(
     chunks: list[dict[str, Any]],
     load: Callable[[str], bytes | None],
     max_width: int = MAX_IMAGE_WIDTH,
+    lines: list[list[tuple[float, float]]] | None = None,
 ) -> bytes:
     """Composite PNG of chunk crops placed at their canvas bounds, each labelled with its id.
+
+    `lines` are polylines in canvas units (the arrows between chunks, which are in no crop since
+    chunker v2, INK-212); they are drawn over the crops and clipped to the image.
 
     `chunks` items carry `id`, `bounds` and `png_stale`; `load(id)` returns a chunk's crop bytes or
     None, and is called one chunk at a time so only one crop is in memory. A chunk without a
@@ -135,6 +140,9 @@ def overview(
                 (left, top, left + w, top + h), outline=_STALE if crop else _BOX, width=1
             )
         anchors.append((c["id"], (left, top)))
+    for pts in lines or ():
+        if len(pts) > 1:
+            draw.line([((x - x0) * scale, (y - y0) * scale) for x, y in pts], fill=_LINK, width=2)
     for text, pos in _place_labels(anchors, font):
         draw.text(pos, text, fill=(200, 0, 0), font=font)
     return _png(canvas)

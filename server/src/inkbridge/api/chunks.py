@@ -1,5 +1,6 @@
 """Canvases, the chunk outline, the overview composite and full-size crops (INK-033)."""
 
+import json
 from pathlib import Path
 from typing import Annotated, Literal
 from urllib.parse import quote
@@ -9,6 +10,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from inkbridge import config, db, imaging
 from inkbridge.api.deps import Conn
+from inkbridge.canvas.chunker import stroke_connector_ids
+from inkbridge.canvas.strokes import analyse
 from inkbridge.db import outline, sync
 
 router = APIRouter()
@@ -136,6 +139,18 @@ def list_chunks(
     return result
 
 
+def _connector_lines(conn, document_id: str) -> list[list[tuple[float, float]]]:
+    """Polylines of the live arrows (pen connectors, their heads, native arrows and lines): with
+    chunker v2 they belong to no chunk, so no crop shows them (INK-212)."""
+    elements = json.loads(db.get_scene(conn, document_id)[1])
+    ids = stroke_connector_ids(analyse(elements))
+    return [
+        [(e.get("x", 0) + p[0], e.get("y", 0) + p[1]) for p in e.get("points") or []]
+        for e in elements
+        if e.get("id") in ids
+    ]
+
+
 MAX_RENDER_PER_OVERVIEW = 24  # server-mode crops rendered inside one overview request
 
 
@@ -177,7 +192,11 @@ def get_overview(
     if len(bands) > 1:
         headers["X-Overview-Next"] = str(offset + len(band))
     return Response(
-        imaging.overview(band, load, max_width), media_type="image/png", headers=headers
+        imaging.overview(
+            band, load, max_width, _connector_lines(conn, document_id) if band else None
+        ),
+        media_type="image/png",
+        headers=headers,
     )
 
 
