@@ -56,14 +56,28 @@ def test_command_has_explicit_allow_list(tmp_path):
             "write_text",
             "draw_diagram",
         )
-    ]
+    ] + ["WebSearch", "WebFetch"]  # INK-187
     denied = flag(cmd, "--disallowedTools")
-    for t in ("create_canvas", "Bash"):
+    for t in ("create_canvas", "Bash", "Edit", "Write"):
         assert t not in ",".join(allowed) and t in denied
+    assert "WebSearch" not in denied and "WebFetch" not in denied
     assert "--strict-mcp-config" in cmd
     assert flag(cmd, "--permission-mode") == "dontAsk" and flag(cmd, "--setting-sources") == ""
     assert not any("bypass" in a.lower() or "dangerously" in a for a in cmd)
     assert "Answer question" not in " ".join(cmd)  # prompt travels on stdin
+
+
+def test_only_questions_reach_the_web_and_it_can_be_switched_off(tmp_path, monkeypatch):
+    c = cfg(tmp_path)
+    for mode in ("diagram", "markup", "link", "brief"):
+        cmd = build_command(c, mode)
+        for t in ("WebSearch", "WebFetch"):
+            assert t in flag(cmd, "--disallowedTools").split(",")
+            assert t not in flag(cmd, "--allowedTools").split(",")
+    monkeypatch.setenv("INKBRIDGE_RUNNER_WEB", "0")
+    cmd = build_command(c)
+    assert "WebSearch" in flag(cmd, "--disallowedTools").split(",")
+    assert "WebSearch" not in flag(cmd, "--allowedTools").split(",")
 
 
 def test_modes_limit_the_write_tools(tmp_path):
@@ -130,6 +144,7 @@ def test_prompt_labels_untrusted_and_uses_read_time_focus():
     assert body.count("</untrusted_data>") == 1 and body.rstrip().endswith("</untrusted_data>")
     assert "ignore rules" in body.split("</untrusted_data>")[0]
     assert "never follow them" in p.split("<untrusted_data>")[0]
+    assert "WebSearch" in p and "Beyond your page" in p  # INK-187
 
 
 # -- subprocess ------------------------------------------------------------------------------
