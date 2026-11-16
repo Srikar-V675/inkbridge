@@ -26,7 +26,7 @@ server tests, web logic tests, CI green). What is not done yet is listed honestl
 
 ## Why this exists
 
-I (Srikar) study and prepare for a masters application with handwritten notes: equations, diagrams, arrows,
+I (Srikar) write about what I am learning in tech, and I do it by hand: equations, diagrams, arrows,
 half-sentences. I also keep a typed, linked Obsidian vault (a flat Zettelkasten with strict rules) and I use
 Claude every day. Those three never met:
 
@@ -38,8 +38,7 @@ Claude every day. Those three never met:
   asked about, in a voice that is not mine.
 
 The motivation was to keep writing the way I think, and let the AI come to the page instead of me going to
-the AI. It is also my end-to-end AI project for the application profile: something innovative, on GitHub,
-used daily, with claims I can test instead of assert.
+the AI. It is also an end-to-end AI project I use daily, with claims I can test instead of assert.
 
 ## The idea
 
@@ -272,7 +271,7 @@ note for anything non-obvious, and [CLAUDE.md](CLAUDE.md) as the contributor and
 | [DESIGN.md](DESIGN.md) | The UI design system (tokens, rules, components) |
 | [docs/mcp-tools.md](docs/mcp-tools.md) | Every MCP tool and its limits |
 | [docs/vault-note-format.md](docs/vault-note-format.md) | The vault note and block format |
-| [docs/decisions/](docs/decisions/) | Why each non-obvious choice was made, numbered 0001 to 0125 |
+| [docs/decisions/](docs/decisions/) | Why each non-obvious choice was made, numbered 0001 to 0128 |
 | [docs/codewiki/](docs/codewiki/overview.md) | Product-level wiki: flows, data model, API, env vars |
 | [docs/deepdive/](docs/deepdive/README.md) | Code-level walkthrough with file references (a dated snapshot) |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | Version history from v1 to the freeze |
