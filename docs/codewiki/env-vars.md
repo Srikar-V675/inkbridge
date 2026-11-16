@@ -28,6 +28,7 @@ See `.env.example`. Never commit `.env`.
 | `INKBRIDGE_RUNNER_MCP_CONFIG` | runner | unset | MCP config the runner passes with `--strict-mcp-config`; must list the inkbridge server and the vault server. `make serve` / `make serve-https` write the inkbridge entry (default `data/runner-mcp.json`, decision 0109) |
 | `INKBRIDGE_RUNNER_MCP_NAME` | runner | `inkbridge` | Name of the inkbridge server in that config |
 | `INKBRIDGE_RUNNER_VAULT_TOOLS` | runner | unset | Full read-only vault tool names (a `search`/`read`/`get`/`list` word, no write word), for example `mcp__vault__obsidian_search` (decision 0060) |
+| `INKBRIDGE_RUNNER_WEB` | runner | on | `0` keeps the Ask runner off `WebSearch`/`WebFetch`; the web is only allowed in question mode (INK-187, decision 0126) |
 | `INKBRIDGE_RUNNER_TIMEOUT_S` | runner | 180 | Seconds before a runner attempt is killed; must be a number above 0 |
 | `INKBRIDGE_AGENT_DAILY_TASKS` | API | 30 | Runner tasks per 24 h; questions you ask are exempt; 0 = none (decision 0095) |
 

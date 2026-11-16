@@ -1,6 +1,6 @@
 # Roadmap and status
 
-State at the feature freeze, 13 Nov 2026. Ticket statuses live in the local, untracked `docs/tickets/README.md`; the story and the future-scope list are in the repo `README.md`; history is in `docs/CHANGELOG.md`.
+State after the freeze (13 Nov 2026) and the solid wave of 14 Nov (INK-187, 212 to 215; decisions 0126 to 0128): the `read_canvas` overview draws arrows between chunks, Mermaid drafts are scaled to the handwriting, the Ask runner may use the web in question mode, chunker v2 splits lines by pen colour and time gap, and an export is a written note above a `## Source ink` section (crops opt-in). Ticket statuses live in the local, untracked `docs/tickets/README.md`; the story and the future-scope list are in the repo `README.md`; history is in `docs/CHANGELOG.md`.
 
 ## Built
 
