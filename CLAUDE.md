@@ -94,5 +94,6 @@ These describe the target design. Items marked *(planned)* are not built yet, an
 
 ## Tracking rules
 
-- Before moving a ticket to done: update the `docs/wiki/` pages the change touched, add any choice to `docs/wiki/decisions.md`, and update the feature file in `.claude/skills/verify-*/features/`. Skip only what the repo does not have.
+- Before moving a ticket to done: update the `docs/wiki/` pages the change touched and the feature file in `.claude/skills/verify-*/features/`. Skip only what the repo does not have.
+- Every choice is a new file `docs/decisions/NNNN-short-title.md` (problem, decision, why), with a row in `docs/wiki/decisions.md` when that index exists. Skills that write ADRs use `docs/decisions/`, not `docs/adr/`.
 - Repeat jobs live in `docs/playbooks/`. Read the matching playbook before doing the job, and improve it after.
