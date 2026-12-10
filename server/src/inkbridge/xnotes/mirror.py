@@ -10,7 +10,6 @@ ink the user or an agent added on the canvas is never removed.
 import json
 import logging
 import os
-import sqlite3
 import threading
 import time
 from pathlib import Path
@@ -26,7 +25,6 @@ SUFFIXES = {".xnote", ".xcanvas"}
 SETTLE_S = 2.0  # a file changed this recently may still be mid-write (the sync window is 2 s)
 POLL_S = 5.0
 ID_PREFIX = "xn-"
-GEOMETRY = ("x", "y", "points", "pressures", "strokeWidth", "strokeColor", "opacity")
 TITLE_MAX = 200
 STATE_NAME = "xnotes-mirror.json"
 
@@ -63,12 +61,16 @@ def _save_state(path: Path, state: dict[str, dict[str, Any]]) -> None:
     os.replace(tmp, path)  # a crash leaves the old state, never half a file
 
 
+def _src(e: dict) -> str | None:
+    return ((e.get("customData") or {}).get("xnotes") or {}).get("src")
+
+
 def _scene_plan(stored: list[dict], parsed: list[dict]) -> list[dict]:
     """The batch for merge_elements: new or changed strokes, and tombstones for xn- strokes gone.
 
     Versions: a new id gets 1; an id that was tombstoned gets its version plus one, so it wins
-    again; a live xn- id whose geometry moved (a cut or a page resize) gets a new version; any
-    other live id is sent as stored, which the merge ignores.
+    again; a live xn- id whose source in the file changed (a cut or a page resize) gets a new
+    version. A live id whose source is unchanged is left alone, even if he moved it on the canvas.
     """
     by_id = {e["id"]: e for e in stored if isinstance(e.get("id"), str)}
     batch = []
@@ -80,8 +82,8 @@ def _scene_plan(stored: list[dict], parsed: list[dict]) -> list[dict]:
             version = 1
         elif cur.get("isDeleted"):
             version = int(cur.get("version") or 0) + 1
-        elif all(cur.get(k) == e.get(k) for k in GEOMETRY):
-            continue  # live and already stored: leave it
+        elif _src(cur) == _src(e):
+            continue  # live, and the file has not changed this stroke: his canvas edits stand
         else:
             version = int(cur.get("version") or 0) + 1
         batch.append({**e, "version": version, "versionNonce": 1})
@@ -140,7 +142,7 @@ def sync_folder(folder: Path, *, now: float | None = None) -> dict[str, int]:
             except db.DocumentNotFound:  # deleted in the app: leave it gone, do not recreate it
                 state[path.name] = {**key, "document_id": doc_id, "gone": True}
                 counts["gone"] += 1
-            except (reader.ReadError, ValueError, sqlite3.Error, outline.TooManyDocuments) as e:
+            except Exception as e:  # noqa: BLE001 - one bad file must not stop the files after it
                 # Keep the canvas link: a later good save updates this canvas, not a new one.
                 # The failure is recorded, so the file is not parsed again until it changes.
                 log.warning("xnotes: skipped %s: %s", path.name, e)

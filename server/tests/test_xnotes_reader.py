@@ -54,7 +54,7 @@ def test_xnote_pages_are_stacked_and_strokes_read(tmp_path):
     assert first["opacity"] == 100
     assert first["pressures"] == [0.5, 0.6, 0.7]
     assert first["points"][0] == [0.0, 0.0]
-    assert first["customData"] == {"xnotes": {"tool": "pen"}}
+    assert first["customData"]["xnotes"]["tool"] == "pen"
     # The second page sits below the first: height 200 plus the 40 px gap.
     assert second["y"] == pytest.approx(first["y"] + 240)
     assert second["strokeColor"] == "#ff0000"

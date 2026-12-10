@@ -21,6 +21,15 @@ MAX_STROKES = 50_000  # the server rejects a scene with more elements (api MAX_E
 MAX_POINTS_PER_STROKE = 100_000
 MAX_POINTS_TOTAL = 2_000_000
 MAX_NESTING = 64
+GEOMETRY = (
+    "x",
+    "y",
+    "points",
+    "pressures",
+    "strokeWidth",
+    "strokeColor",
+    "opacity",
+)  # what a re-import may refresh
 PAGE_GAP = 40.0  # px between pages stacked on one canvas (our choice, not the file's)
 MAX_PAGE_PX = 100_000  # a taller page is refused: stacking absurd heights overflows to infinity
 MAX_COORD = 1_000_000.0  # a stroke further than this from the origin is skipped
@@ -148,6 +157,15 @@ def _visible_points(samples: list, cuts: list) -> list[tuple[float, float, float
     return pts
 
 
+def _src(el: dict) -> str:
+    """Digest of what the file says about the stroke. Stored on the element, so a re-import can tell
+    'the file changed' from 'he moved it on the canvas' without comparing live geometry."""
+    body = json.dumps(
+        [el[k] for k in GEOMETRY], sort_keys=True, separators=(",", ":"), allow_nan=False
+    )
+    return hashlib.sha256(body.encode()).hexdigest()[:16]
+
+
 class _Collector:
     def __init__(self) -> None:
         self.elements: list[dict] = []
@@ -216,6 +234,7 @@ class _Collector:
                 "customData": {"xnotes": {"tool": tool}},
             }
         )
+        self.elements[-1]["customData"]["xnotes"]["src"] = _src(self.elements[-1])
 
     def collect(self, items: Any, dy: float, depth: int = 0) -> None:
         if not isinstance(items, list):

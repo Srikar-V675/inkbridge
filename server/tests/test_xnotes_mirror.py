@@ -79,7 +79,7 @@ def test_creates_one_canvas_per_file_with_strokes(env):
     assert len(ids) == 2 and all(i.startswith("xn-") for i in ids)
     el = live(doc)[0]
     assert el["type"] == "freedraw"
-    assert el["customData"] == {"xnotes": {"tool": "pen"}}
+    assert el["customData"]["xnotes"]["tool"] == "pen"
     assert "draft" not in el["customData"]
 
 
@@ -330,3 +330,40 @@ def test_page_growing_above_moves_strokes_on_reimport(env):
     assert mirror.sync_folder(env, now=NOW)["updated"] == 1
     (el,) = [e for e in live(doc_id) if not e.get("isDeleted")]
     assert el["y"] == 5 + 300 + 40
+
+
+def test_a_user_move_on_an_imported_stroke_survives_a_later_file_change(env):
+    path = write_xcanvas(env / "m.xcanvas", [stroke(1)])
+    mirror.sync_folder(env, now=NOW)
+    (doc_id,) = canvases().values()
+    (el,) = [e for e in live(doc_id) if not e.get("isDeleted")]
+    conn = db.connect()
+    try:  # the user drags the stroke on the canvas: a higher version than the import
+        db.merge_elements(
+            conn,
+            doc_id,
+            [{**el, "x": el["x"] + 500, "version": el["version"] + 1, "versionNonce": 2}],
+        )
+    finally:
+        conn.close()
+    write_xcanvas(path, [stroke(1), stroke(2)], mtime=OLD + 10)  # an unrelated change in the file
+    mirror.sync_folder(env, now=NOW)
+    (moved,) = [e for e in live(doc_id) if e["id"] == el["id"]]
+    assert moved["x"] == el["x"] + 500
+    assert len(live_ids(doc_id)) == 2
+
+
+def test_a_failing_file_with_an_unexpected_error_does_not_stop_the_others(env, monkeypatch):
+    write_xcanvas(env / "a.xcanvas", [stroke(1)])
+    write_xcanvas(env / "b.xcanvas", [stroke(2)])
+
+    real = mirror._write_canvas
+
+    def boom(conn, path, doc_id, parsed):
+        if path.name == "a.xcanvas":
+            raise RuntimeError("merge exploded")
+        return real(conn, path, doc_id, parsed)
+
+    monkeypatch.setattr(mirror, "_write_canvas", boom)
+    counts = mirror.sync_folder(env, now=NOW)
+    assert counts["failed"] == 1 and counts["created"] == 1
