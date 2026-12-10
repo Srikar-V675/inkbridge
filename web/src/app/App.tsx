@@ -32,6 +32,7 @@ import { SceneSync, type SceneElement } from "../sync/sceneSync";
 import { titleHint } from "../lib/nav";
 import { createStatusStore } from "../lib/status";
 import { loadView, saveView, type View } from "../lib/view";
+import { isDrawingTool, loadTool, saveTool } from "../lib/toolMemory";
 import { initialAppState } from "../lib/excalidrawEnv";
 import { fetchTitle } from "./canvasTitle";
 import { CanvasState } from "./CanvasState";
@@ -117,13 +118,22 @@ type InitialData = { elements: Restored; appState: ReturnType<typeof initialAppS
 
 // Memoised so nothing outside the canvas (save status, route) can re-render it mid-stroke.
 // It takes a promise: Excalidraw starts initialising now, while the scene is still downloading.
+// The appState fields onChange reads: pen state, view, and the tool memory (INK-189).
+type ChangedAppState = {
+  scrollX: number;
+  scrollY: number;
+  zoom: { value: number };
+  cursorButton?: string;
+  newElement?: unknown;
+  activeTool: { type: string };
+  currentItemStrokeColor: string;
+  currentItemStrokeWidth: number;
+  currentItemOpacity: number;
+};
 const Canvas = memo(function Canvas(props: {
   initialData: Promise<InitialData>;
   onApi: (api: ExcalidrawImperativeAPI) => void;
-  onChange: (
-    elements: readonly unknown[],
-    appState: { scrollX: number; scrollY: number; zoom: { value: number }; cursorButton?: string; newElement?: unknown },
-  ) => void;
+  onChange: (elements: readonly unknown[], appState: ChangedAppState) => void;
 }) {
   const { initialData, onApi, onChange } = props;
   return <Excalidraw excalidrawAPI={onApi} initialData={initialData as never} onChange={onChange as never} UIOptions={UI_OPTIONS} />;
@@ -144,6 +154,10 @@ export default function App({ route }: { route: Extract<Location, { kind: "canva
   // Merges what the server has beyond the device copy; runs once the scene is mounted (INK-113).
   const catchUpRef = useRef<(() => void) | null>(null);
   const viewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The view and tool write still waiting on viewTimer; run at once when the page hides (INK-189).
+  const viewPending = useRef<(() => void) | null>(null);
+  // The last drawing tool seen, so a save made while the eraser is out keeps the pen or shape (INK-189).
+  const drawingTool = useRef("freedraw");
   const fitOnOpen = useRef(false);
   const pendingJump = useRef<JumpResult | null>(null);
   // Pen state from onChange, read when a draft arrives: a draft never pans the view mid-stroke.
@@ -276,20 +290,32 @@ export default function App({ route }: { route: Extract<Location, { kind: "canva
         // A link wins over the remembered view (it is fitted to all ink until the chunk arrives).
         const view = route.chunk ? null : loadView(window.localStorage, route.canvas);
         const restored = restoreElements(elements as never, null);
+        const tool = loadTool(window.localStorage);
+        if (tool) drawingTool.current = tool.tool;
         clock.mark("restore", { elements: restored.length });
         // Fit only a canvas that has ink: on a blank one the "first change" is the user's first stroke.
         fitOnOpen.current = !view && restored.some((e) => !e.isDeleted);
-        sceneData.resolve({ elements: restored, appState: initialAppState(view) });
+        sceneData.resolve({ elements: restored, appState: initialAppState(view, tool) });
         setInitial({ elements: restored, view });
       });
     });
     const onOnline = () => sync?.sender.kick();
+    const flushView = () => {
+      if (!viewTimer.current) return;
+      clearTimeout(viewTimer.current);
+      viewTimer.current = null;
+      viewPending.current?.();
+    };
     const onHide = () => {
       if (document.visibilityState !== "hidden") return;
       onBlur();
+      flushView();
       void sync?.flushNow();
     };
-    const onPageHide = () => void sync?.flushNow();
+    const onPageHide = () => {
+      flushView();
+      void sync?.flushNow();
+    };
     // A pen, finger or mouse held down on the canvas means drawing: no crop export until it lifts.
     const down = new Set<number>();
     const onDown = (e: PointerEvent) => (down.add(e.pointerId), crops.setDrawing(true));
@@ -441,7 +467,7 @@ export default function App({ route }: { route: Extract<Location, { kind: "canva
   const onChange = useCallback(
     (
       elements: readonly unknown[],
-      appState: { scrollX: number; scrollY: number; zoom: { value: number }; cursorButton?: string; newElement?: unknown },
+      appState: ChangedAppState,
     ) => {
       // Set before any early return below, so every change event keeps it current.
       penDown.current = appState.cursorButton === "down" || appState.newElement != null;
@@ -479,15 +505,25 @@ export default function App({ route }: { route: Extract<Location, { kind: "canva
         return;
       }
       if (viewTimer.current) clearTimeout(viewTimer.current);
-      viewTimer.current = setTimeout(
-        () =>
-          saveView(window.localStorage, route.canvas, {
-            scrollX: appState.scrollX,
-            scrollY: appState.scrollY,
-            zoom: appState.zoom.value,
-          }),
-        500,
-      );
+      if (isDrawingTool(appState.activeTool.type)) drawingTool.current = appState.activeTool.type;
+      const writeView = () => {
+        saveView(window.localStorage, route.canvas, {
+          scrollX: appState.scrollX,
+          scrollY: appState.scrollY,
+          zoom: appState.zoom.value,
+        });
+        saveTool(window.localStorage, {
+          tool: drawingTool.current,
+          strokeColor: appState.currentItemStrokeColor,
+          strokeWidth: appState.currentItemStrokeWidth,
+          opacity: appState.currentItemOpacity,
+        });
+      };
+      viewPending.current = writeView;
+      viewTimer.current = setTimeout(() => {
+        viewTimer.current = null;
+        writeView();
+      }, 500);
     },
     [route.canvas, clock, gate],
   );

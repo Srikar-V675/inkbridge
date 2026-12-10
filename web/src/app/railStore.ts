@@ -42,6 +42,8 @@ export interface RailEnv {
   frame: (cb: () => void) => () => void;
   /** The route holds a chunk deep link: its selection may arrive after load, so never pick the pen over it. */
   deepLink?: boolean;
+  /** A tool, colour and width were remembered on this device and restored on load (INK-189): keep them. */
+  remembered?: boolean;
 }
 
 const MAX_WAIT_FRAMES = 300; // give up waiting for Excalidraw to finish loading after about 5 s
@@ -80,9 +82,9 @@ export function createRailStore(api: RailApi, pens: readonly string[], env: Rail
     }
     // A deep link selects a chunk (maybe only after resolveChunk answers); picking the pen would clear it.
     const selected = Object.values(api.getAppState().selectedElementIds ?? {}).some(Boolean);
-    if (!selected && !env.deepLink) api.setActiveTool({ type: "freedraw" });
-    if (!selected && !env.deepLink) kind = "pen";
-    scene({ currentItemStrokeColor: pens[0] });
+    if (!selected && !env.deepLink && !env.remembered) api.setActiveTool({ type: "freedraw" });
+    if (!selected && !env.deepLink && !env.remembered) kind = "pen";
+    if (!env.remembered) scene({ currentItemStrokeColor: pens[0] });
     refresh();
   };
   begin();
