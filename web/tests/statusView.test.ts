@@ -1,16 +1,56 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { createStatusStore, statusView, RISK_LABEL } from "../src/lib/status.ts";
+import { createStatusStore, statusView, RISK_LABEL, MIN_SAVING_MS } from "../src/lib/status.ts";
 
 describe("statusView", () => {
   it("saved is quiet", () => {
     assert.deepEqual(statusView({ state: "saved", detail: "12 ms" }), { tone: "quiet", label: "Saved", title: "12 ms" });
   });
-  it("dirty and saving are the soft-ink sending state without a journal, quiet Saved with one", () => {
+  it("dirty and saving say Saving… whether or not the journal holds the ink (INK-190)", () => {
     for (const state of ["dirty", "saving"] as const) {
-      assert.equal(statusView({ state }).tone, "sending");
-      assert.deepEqual(statusView({ state }, true), { tone: "quiet", label: "Saved" });
+      assert.deepEqual(statusView({ state }), { tone: "sending", label: "Saving…" });
+      assert.deepEqual(statusView({ state }, true), { tone: "sending", label: "Saving…" });
     }
+  });
+  it("a save shows Saving… for a minimum time before Saved", () => {
+    let t = 0;
+    const timers: [() => void, number][] = [];
+    const store = createStatusStore(() => t, (cb, ms) => void timers.push([cb, ms]));
+    store.set("saving");
+    t = 100;
+    store.set("saved");
+    assert.equal(store.get().state, "saving"); // held
+    assert.deepEqual(timers.map(([, ms]) => ms), [MIN_SAVING_MS - 100]);
+    t = MIN_SAVING_MS;
+    timers[0][0]();
+    assert.equal(store.get().state, "saved");
+  });
+  it("a new save cancels a Saved that was waiting out the minimum", () => {
+    let t = 0;
+    let cancelled = false;
+    const store = createStatusStore(() => t, () => () => void (cancelled = true));
+    store.set("saving");
+    t = 100;
+    store.set("saved");
+    store.set("saving");
+    assert.equal(cancelled, true);
+    assert.equal(store.get().state, "saving");
+  });
+  it("a save that already waited the minimum shows Saved at once", () => {
+    let t = 0;
+    const store = createStatusStore(() => t, () => assert.fail("no hold expected"));
+    store.set("saving");
+    t = MIN_SAVING_MS;
+    store.set("saved");
+    assert.equal(store.get().state, "saved");
+  });
+  it("a failed save is shown at once, not held as Saving…", () => {
+    let t = 0;
+    const store = createStatusStore(() => t, () => assert.fail("no hold expected"));
+    store.set("saving");
+    t = 10;
+    store.set("retry", "Offline, retrying");
+    assert.equal(store.get().state, "retry");
   });
   it("retry is the alarm while nothing is stored on the device", () => {
     const v = statusView({ state: "retry", detail: "Offline, retrying" });

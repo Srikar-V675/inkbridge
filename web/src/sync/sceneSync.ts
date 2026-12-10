@@ -50,6 +50,8 @@ export function deltaFor(
 
 const KEEPALIVE_MAX = 60_000;
 const OLD_AFTER_MS = 60_000; // an unacknowledged entry this old turns the quiet bar grey
+// A save still unacknowledged after this long shows "Saving…"; a quicker one stays quiet (INK-190).
+const SLOW_SAVE_MS = 1_000;
 const MAX_WAIT_MS = 500; // longest a change waits for the journal while edits keep coming
 const KEEP_ACKED_MS = 7 * 864e5;
 
@@ -115,6 +117,7 @@ export class SceneSync {
   private lastSig: Sig = EMPTY_SIG;
   private rawSig: Sig = EMPTY_SIG; // the last unfiltered input, so an unchanged notify skips the draft scan
   private disposed = false;
+  private slowTimer: ReturnType<typeof setTimeout> | null = null;
   private loaded = false;
   /** The last load got a 404: no canvas has this id (a network error or a 5xx leaves it false). */
   notFound = false;
@@ -169,13 +172,30 @@ export class SceneSync {
     if (this.o.journal && this.journalOk) {
       const oldest = checkAge ? this.sender.oldestUnackedAt() : null;
       if (oldest !== null && this.now() - oldest > OLD_AFTER_MS) this.emit("retry", "Offline, retrying");
-      else if (this.state !== "saved") this.emit("saved");
+      else if (work) this.slowSave();
+      else {
+        this.clearSlowSave();
+        if (this.state !== "saved") this.emit("saved");
+      }
     } else if (this.sender.busy > 0) this.emit("saving");
     else if (this.sender.failing && this.unacked.size > 0) this.emit("retry", "Offline, retrying");
     else if (work) this.emit("dirty");
     else if (this.state !== "saved") this.emit("saved");
   }
 
+  /** Say "Saving…" only if the save is still in flight after SLOW_SAVE_MS (INK-190). */
+  private slowSave() {
+    if (this.slowTimer !== null || this.state === "saving") return;
+    this.slowTimer = setTimeout(() => {
+      this.slowTimer = null;
+      if (!this.disposed && (this.queue.size > 0 || this.unacked.size > 0 || this.timer !== null)) this.emit("saving");
+    }, SLOW_SAVE_MS);
+  }
+  private clearSlowSave() {
+    if (this.slowTimer === null) return;
+    clearTimeout(this.slowTimer);
+    this.slowTimer = null;
+  }
   private url() {
     return `/documents/${encodeURIComponent(this.o.documentId)}/scene`;
   }
@@ -313,6 +333,7 @@ export class SceneSync {
 
   dispose() {
     this.disposed = true;
+    this.clearSlowSave();
     this.clearTimers();
     this.sender.stop();
   }
