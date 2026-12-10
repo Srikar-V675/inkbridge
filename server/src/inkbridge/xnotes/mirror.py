@@ -10,6 +10,7 @@ ink the user or an agent added on the canvas is never removed.
 import json
 import logging
 import os
+import sqlite3
 import threading
 import time
 from pathlib import Path
@@ -25,6 +26,7 @@ SUFFIXES = {".xnote", ".xcanvas"}
 SETTLE_S = 2.0  # a file changed this recently may still be mid-write (the sync window is 2 s)
 POLL_S = 5.0
 ID_PREFIX = "xn-"
+GEOMETRY = ("x", "y", "points", "pressures", "strokeWidth", "strokeColor", "opacity")
 TITLE_MAX = 200
 STATE_NAME = "xnotes-mirror.json"
 
@@ -65,7 +67,8 @@ def _scene_plan(stored: list[dict], parsed: list[dict]) -> list[dict]:
     """The batch for merge_elements: new or changed strokes, and tombstones for xn- strokes gone.
 
     Versions: a new id gets 1; an id that was tombstoned gets its version plus one, so it wins
-    again; an id that is live and unchanged is sent as stored, which the merge ignores.
+    again; a live xn- id whose geometry moved (a cut or a page resize) gets a new version; any
+    other live id is sent as stored, which the merge ignores.
     """
     by_id = {e["id"]: e for e in stored if isinstance(e.get("id"), str)}
     batch = []
@@ -77,8 +80,10 @@ def _scene_plan(stored: list[dict], parsed: list[dict]) -> list[dict]:
             version = 1
         elif cur.get("isDeleted"):
             version = int(cur.get("version") or 0) + 1
+        elif all(cur.get(k) == e.get(k) for k in GEOMETRY):
+            continue  # live and already stored: leave it
         else:
-            continue  # live and already stored (or a user edit with a higher version): leave it
+            version = int(cur.get("version") or 0) + 1
         batch.append({**e, "version": version, "versionNonce": 1})
     for sid, cur in by_id.items():
         if sid.startswith(ID_PREFIX) and not cur.get("isDeleted") and sid not in wanted:
@@ -87,16 +92,20 @@ def _scene_plan(stored: list[dict], parsed: list[dict]) -> list[dict]:
 
 
 def _write_canvas(conn, path: Path, doc_id: str | None, parsed: list[dict]) -> str:
-    """Create the canvas (doc_id None) or update it in place. Returns its document id."""
+    """Create the canvas (doc_id None) or update it in place. Returns its document id.
+
+    The batch is checked before anything is created, so a page that cannot be merged leaves no
+    empty canvas behind.
+    """
     from inkbridge.api import MAX_ELEMENTS, _check_elements  # lazy: api imports this module
 
     stored: list[dict] = []
-    if doc_id is None:
-        doc_id = outline.create_document(conn, _title(path))["id"]  # TooManyDocuments at the cap
-    else:
+    if doc_id is not None:
         _, raw = db.get_scene(conn, doc_id, stubs=True)  # DocumentNotFound is handled by the caller
         stored = json.loads(raw)
     batch = _check_elements(_scene_plan(stored, parsed))
+    if doc_id is None:
+        doc_id = outline.create_document(conn, _title(path))["id"]  # TooManyDocuments at the cap
     if batch:
         db.merge_elements(conn, doc_id, batch, strict=True, max_elements=MAX_ELEMENTS)
     return doc_id
@@ -127,17 +136,16 @@ def sync_folder(folder: Path, *, now: float | None = None) -> dict[str, int]:
             doc_id = entry.get("document_id") if entry else None
             try:
                 parsed = reader.read_file(str(path))["elements"]
-            except reader.ReadError as e:
-                log.warning("xnotes: skipped %s: %s", path.name, e)
-                state[path.name] = {**key, "document_id": None}
-                _save_state(state_file, state)
-                counts["failed"] += 1
-                continue
-            try:
                 new_id = _write_canvas(conn, path, doc_id, parsed)
             except db.DocumentNotFound:  # deleted in the app: leave it gone, do not recreate it
                 state[path.name] = {**key, "document_id": doc_id, "gone": True}
                 counts["gone"] += 1
+            except (reader.ReadError, ValueError, sqlite3.Error, outline.TooManyDocuments) as e:
+                # Keep the canvas link: a later good save updates this canvas, not a new one.
+                # The failure is recorded, so the file is not parsed again until it changes.
+                log.warning("xnotes: skipped %s: %s", path.name, e)
+                state[path.name] = {**key, "document_id": doc_id, "error": str(e)[:200]}
+                counts["failed"] += 1
             else:
                 state[path.name] = {**key, "document_id": new_id}
                 counts["created" if doc_id is None else "updated"] += 1

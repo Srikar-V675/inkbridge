@@ -253,3 +253,80 @@ def test_poller_runs_while_the_api_is_up(env, monkeypatch):
         while time.time() < deadline and "live" not in canvases():
             time.sleep(0.1)
     assert "live" in canvases()
+
+
+def test_absurd_file_does_not_block_the_files_after_it_or_make_empty_canvases(env):
+    bad = env / "a-bad.xnote"
+    with zipfile.ZipFile(bad, "w") as zf:
+        zf.writestr(
+            "manifest.json",
+            json.dumps(
+                {
+                    "format": "xnote",
+                    "version": 1,
+                    "pages": [
+                        {"height": 1.7e308, "items": []},
+                        {"height": 1.7e308, "items": [stroke(1)]},
+                    ],
+                }
+            ),
+        )
+    os.utime(bad, (OLD, OLD))
+    write_xcanvas(env / "b-good.xcanvas", [stroke(1)])
+    for _ in range(3):
+        mirror.sync_folder(env, now=NOW)
+    assert list(canvases()) == ["b-good"]
+
+
+def test_a_file_that_breaks_after_a_good_import_keeps_its_canvas(env):
+    path = write_xcanvas(env / "c.xcanvas", [stroke(1)])
+    mirror.sync_folder(env, now=NOW)
+    (doc_id,) = canvases().values()
+    path.write_bytes(b"truncated mid-save")
+    os.utime(path, (OLD + 10, OLD + 10))
+    assert mirror.sync_folder(env, now=NOW)["failed"] == 1
+    write_xcanvas(path, [stroke(1), stroke(2)], mtime=OLD + 20)
+    assert mirror.sync_folder(env, now=NOW)["updated"] == 1
+    assert canvases() == {"c": doc_id}
+    assert len(live_ids(doc_id)) == 2
+
+
+def test_cut_added_later_hides_points_on_reimport(env):
+    path = write_xcanvas(env / "k.xcanvas", [stroke(1)])
+    mirror.sync_folder(env, now=NOW)
+    (doc_id,) = canvases().values()
+    cut_stroke = {**stroke(1), "cuts": [[10.5, 0, 1, 0]]}  # hides the x=11 sample
+    write_xcanvas(path, [cut_stroke], mtime=OLD + 10)
+    assert mirror.sync_folder(env, now=NOW)["updated"] == 1
+    (el,) = [e for e in live(doc_id) if not e.get("isDeleted")]
+    assert len(el["points"]) == 1
+
+
+def test_page_growing_above_moves_strokes_on_reimport(env):
+    path = env / "p.xnote"
+
+    def write(height):
+        with zipfile.ZipFile(path, "w") as zf:
+            zf.writestr(
+                "manifest.json",
+                json.dumps(
+                    {
+                        "format": "xnote",
+                        "version": 1,
+                        "pages": [
+                            {"height": height, "items": []},
+                            {"height": 100, "items": [stroke(1)]},
+                        ],
+                    }
+                ),
+            )
+
+    write(100)
+    os.utime(path, (OLD, OLD))
+    mirror.sync_folder(env, now=NOW)
+    (doc_id,) = canvases().values()
+    write(300)
+    os.utime(path, (OLD + 10, OLD + 10))
+    assert mirror.sync_folder(env, now=NOW)["updated"] == 1
+    (el,) = [e for e in live(doc_id) if not e.get("isDeleted")]
+    assert el["y"] == 5 + 300 + 40

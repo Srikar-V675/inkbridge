@@ -22,6 +22,8 @@ MAX_POINTS_PER_STROKE = 100_000
 MAX_POINTS_TOTAL = 2_000_000
 MAX_NESTING = 64
 PAGE_GAP = 40.0  # px between pages stacked on one canvas (our choice, not the file's)
+MAX_PAGE_PX = 100_000  # a taller page is refused: stacking absurd heights overflows to infinity
+MAX_COORD = 1_000_000.0  # a stroke further than this from the origin is skipped
 
 
 class ReadError(Exception):
@@ -170,6 +172,8 @@ class _Collector:
         pts = _visible_points(samples, _cut_edges(item.get("cuts")))
         if not pts:
             return self.skip("stroke with no visible samples")
+        if any(abs(x) > MAX_COORD or abs(y) > MAX_COORD for x, y, _ in pts):
+            return self.skip("stroke outside the sane coordinate range")
         config = item.get("config") if isinstance(item.get("config"), dict) else {}
         tool = item.get("tool") if isinstance(item.get("tool"), str) else ""
         colour, opacity = _colour(config.get("rgba"))
@@ -243,8 +247,11 @@ def read_file(path: str) -> dict[str, Any]:
             if not isinstance(page, dict):
                 col.skip("non-object page")
                 continue
+            height = _num(page.get("height"), 0.0) or 0.0
+            if height > MAX_PAGE_PX:
+                raise ReadError(f"page taller than {MAX_PAGE_PX} px")
             col.collect(page.get("items"), dy)
-            dy += max(0.0, _num(page.get("height"), 0.0) or 0.0) + PAGE_GAP
+            dy += max(0.0, height) + PAGE_GAP
     else:
         col.collect(doc.get("items"), 0.0)
     return {"format": fmt, "elements": col.elements, "skipped": col.skipped}

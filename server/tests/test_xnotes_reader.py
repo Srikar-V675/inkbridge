@@ -171,3 +171,24 @@ def test_pages_must_be_a_list(tmp_path):
     p = write_zip(tmp_path / "p.xnote", '{"format": "xnote", "pages": "many"}')
     with pytest.raises(reader.ReadError, match="pages missing"):
         reader.read_file(p)
+
+
+def test_absurd_page_height_refuses_the_file_instead_of_going_infinite(tmp_path):
+    # Two pages of 1.7e308 px stack to an infinite offset; the file must be refused up front.
+    p = xnote(
+        tmp_path / "huge.xnote",
+        [
+            {"width": 100, "height": 1.7e308, "items": []},
+            {"width": 100, "height": 1.7e308, "items": [stroke(SAMPLES)]},
+        ],
+    )
+    with pytest.raises(reader.ReadError):
+        reader.read_file(p)
+
+
+def test_far_off_stroke_is_skipped_not_read_as_infinite_geometry(tmp_path):
+    far = [[1e300, 10, 0.5], [20, 12, 0.6]]
+    p = xcanvas(tmp_path / "far.xcanvas", [stroke(far), stroke(SAMPLES)])
+    out = reader.read_file(p)
+    assert len(out["elements"]) == 1
+    assert out["skipped"] == {"stroke outside the sane coordinate range": 1}
