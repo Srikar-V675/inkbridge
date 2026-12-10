@@ -117,16 +117,30 @@ def test_a_new_note_validates_and_records_provenance(client, page):
     assert text.startswith("---\ntags: [library]\n")
 
 
-def test_each_block_links_to_its_chunk_and_embeds_its_crop(client, page):
+def test_each_block_folds_its_link_and_crop_into_one_callout(client, page):
     _canvas, text = export(client, page)
     note = inknote.parse(text)
     for b in note.blocks:
-        body = text[b.body_start : b.body_end]
-        (link,) = [ln for ln in body.splitlines() if ln.startswith("[Open in Inkbridge](")]
-        q = parse_qs(urlparse(link[len("[Open in Inkbridge](") : -1]).query)
+        lines = text[b.body_start : b.body_end].splitlines()
+        assert not [ln for ln in lines if ln.startswith("[Open in Inkbridge](")]  # no bare link line
+        i = lines.index("> [!ink]- Source ink")  # one folded callout holds the link and the crop
+        assert lines[i + 1].startswith("> [Open in Inkbridge](") and lines[i + 1].endswith(")")
+        q = parse_qs(urlparse(lines[i + 1][len("> [Open in Inkbridge](") : -1]).query)
         assert q == {"canvas": ["default"], "chunk": [b.id]}
-        assert f"![[content/raw/attachments/inkbridge/{b.id}-{b.hash[:12]}.png]]" in body
-        assert "> [!ink]- Source ink" in body  # folded callout
+        assert lines[i + 2] == f"> ![[content/raw/attachments/inkbridge/{b.id}-{b.hash[:12]}.png]]"
+
+
+def test_a_block_without_a_crop_still_folds_its_link(tmp_path):
+    chunk = {"id": "9f2a41c07b3e", "content_hash": "a" * 64, "deep_link": "http://x/?canvas=default&chunk=9f2a41c07b3e"}
+    text = inknote.render_block(chunk, "## Words", vault=tmp_path)
+    assert text.splitlines() == [
+        f"<!-- ink:9f2a41c07b3e hash:{'a' * 64} -->",
+        "## Words",
+        "",
+        "> [!ink]- Source ink",
+        "> [Open in Inkbridge](http://x/?canvas=default&chunk=9f2a41c07b3e)",
+        "<!-- /ink -->",
+    ]
 
 
 @pytest.mark.parametrize(

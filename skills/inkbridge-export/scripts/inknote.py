@@ -314,11 +314,13 @@ def render_block(chunk: dict, body: str, vault: Path | None = None) -> str:
     _check_markers(cid, body)
     _check_words(f"chunk {cid}", body)
     parts = [f"<!-- ink:{cid} hash:{h} -->", body.strip("\n"), ""]
-    if chunk.get("deep_link"):
-        parts.append(f"[Open in Inkbridge]({chunk['deep_link']})")
+    # One folded callout per block holds the link back to the chunk and, when saved, its crop (INK-193).
     crop = crop_path(cid, h)
-    if vault is None or (vault / crop).is_file():
-        parts += ["> [!ink]- Source ink", f"> ![[{crop}]]"]
+    source = [f"> ![[{crop}]]"] if vault is None or (vault / crop).is_file() else []
+    if chunk.get("deep_link"):
+        source.insert(0, f"> [Open in Inkbridge]({chunk['deep_link']})")
+    if source:
+        parts += ["> [!ink]- Source ink", *source]
     parts.append(CLOSE)
     return "\n".join(parts) + "\n"
 

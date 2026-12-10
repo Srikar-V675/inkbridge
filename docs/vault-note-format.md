@@ -38,8 +38,8 @@ Anything the user writes here is theirs and is never touched.
 
 - update: $\theta \leftarrow \theta - \eta \nabla L$
 
-[Open in Inkbridge](http://laptop.local:8000/?canvas=default&chunk=9f2a41c07b3e)
 > [!ink]- Source ink
+> [Open in Inkbridge](http://laptop.local:8000/?canvas=default&chunk=9f2a41c07b3e)
 > ![[content/raw/attachments/inkbridge/9f2a41c07b3e-51a8f2c0d9e1.png]]
 <!-- /ink -->
 
@@ -102,18 +102,20 @@ Each `chunks` entry:
 - **Markers** each sit on a line of their own. `ID` is the chunk id and `HASH` is the same content
   hash as the frontmatter entry. Blocks do not nest. Every block has a frontmatter entry, and an
   id appears in at most one block.
-- **Inside a block:** the words (headings, bullets, LaTeX, Mermaid for diagrams), then a plain-URL
-  deep link `[Open in Inkbridge](<deep_link>)` that opens the canvas at the chunk (INK-035). Last
-  comes a folded callout `> [!ink]- Source ink` embedding the crop
-  `content/raw/attachments/inkbridge/{id}-{first 12 hex of hash}.png`. The crop is fetched from
-  `GET /regions/{id}/png` and embedded only if it was saved.
+- **Inside a block:** the words (headings, bullets, LaTeX, Mermaid for diagrams), then one folded
+  callout `> [!ink]- Source ink` (INK-193). It holds the deep link `[Open in Inkbridge](<deep_link>)`
+  that opens the canvas at the chunk (INK-035), and the crop
+  `content/raw/attachments/inkbridge/{id}-{first 12 hex of hash}.png` when one was saved. The crop
+  is fetched from `GET /regions/{id}/png` and embedded only if it was saved. Nothing else shows
+  under the words, so a block reads as its words plus one collapsed line. A block written
+  before INK-193 keeps its bare link line until its ink changes and the block is rewritten.
 - **Interior:** everything between the two markers is what `body` hashes.
 - **Written note and `## Source ink` (INK-215, decision 0128):** a note made with `new --note`
   has the note a person reads under the title (`## Summary`, the ideas, `## Beyond the page`,
   `## Open questions`), then `## Related Notes`, then the heading `## Source ink` with every block
   under it. The written note is outside the markers, so no re-export changes it; new blocks are
-  appended at the end, under `## Source ink`. Crops are opt-in: a block gets the folded callout
-  only if its crop file was saved with the `crops` command. Notes without `--note` keep the older
+  appended at the end, under `## Source ink`. Every block gets the folded callout (INK-193),
+  which holds its link, and the crop too when its file was saved with the `crops` command. Notes without `--note` keep the older
   layout (blocks under the title, `## Related Notes` last).
 - **Style:** words and titles use `-`, `->` and commas: no em or en dashes, arrows, middle dots
   or emojis (the helper refuses them).
