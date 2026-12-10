@@ -130,3 +130,4 @@ A new choice gets the next number there and a row here.
 | [0126](../decisions/0126-runner-web-search.md) | 2026-11-14 | The Ask runner may search the web, and teaches beyond the page |
 | [0127](../decisions/0127-chunk-colour-and-time.md) | 2026-11-14 | A next line in another pen, written later, is not the same chunk |
 | [0128](../decisions/0128-export-written-note.md) | 2026-11-14 | An export is a written note on top of the source ink |
+| [0129](../decisions/0129-xnotes-folder-mirror.md) | 2026-12-11 | A folder of xnotes files is mirrored read-only into canvases (proposed) |

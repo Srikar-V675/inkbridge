@@ -2,6 +2,7 @@ import asyncio
 import logging
 import math
 import re
+import threading
 import time
 from contextlib import asynccontextmanager
 from typing import Annotated, Any
@@ -42,6 +43,7 @@ from inkbridge.db import questions as q_db
 from inkbridge.db import tasks as tasks_db
 from inkbridge.recognizer.worker import RecognitionWorker
 from inkbridge.timing import RequestTiming, configure_logging, request_parts, sample_loop_lag
+from inkbridge.xnotes import mirror as xnotes_mirror
 
 
 @asynccontextmanager
@@ -67,9 +69,16 @@ async def lifespan(app: FastAPI):
     if ask:
         ask.start()
     app.state.ask_worker = ask
+    xnotes_stop = threading.Event()
+    xnotes_dir = config.xnotes_dir()  # off unless INKBRIDGE_XNOTES_DIR is set (INK-182)
+    if xnotes_dir is not None:
+        threading.Thread(
+            target=xnotes_mirror.poll_forever, args=(xnotes_dir, xnotes_stop), daemon=True
+        ).start()
     try:
         yield
     finally:
+        xnotes_stop.set()
         lag.cancel()
         activity.configure(None)
         try:

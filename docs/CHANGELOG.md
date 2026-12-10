@@ -2,6 +2,9 @@
 
 Versions are design rounds, not releases. Ticket numbers are `INK-xxx`; decisions are in `docs/decisions/`.
 
+## xnotes mirror (11 Dec, INK-182, proposed)
+- A folder set in `INKBRIDGE_XNOTES_DIR` is mirrored into canvases every 5 s, read only (decision 0129).
+
 ## Solid wave (14 Nov, INK-187, INK-212 to INK-215)
 
 - `read_canvas` overview shows the arrows between chunks.
