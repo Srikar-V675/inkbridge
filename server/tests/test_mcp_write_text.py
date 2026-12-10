@@ -98,7 +98,19 @@ def test_write_text_errors_say_what_to_do(mcp_client):
 
 def test_tools_are_registered():
     names = {t.name for t in asyncio.run(server.mcp.list_tools())}
-    assert {"write_text", "create_canvas", "draw_diagram", "edit_diagram"} <= names
+    assert {"write_text", "create_canvas", "list_canvases", "draw_diagram", "edit_diagram"} <= names
+
+
+def test_list_canvases_shows_new_canvas_and_hides_archived(mcp_client):
+    seed(mcp_client)
+    new = call("create_canvas", title="Listed canvas")["document_id"]
+    ids = {c["id"] for c in call("list_canvases")["canvases"]}
+    assert {"default", new} <= ids
+    mcp_client.patch(f"/documents/{new}", json={"archived": True})
+    assert new not in {c["id"] for c in call("list_canvases")["canvases"]}
+    listed = {c["id"]: c for c in call("list_canvases", archived="all")["canvases"]}
+    assert listed[new]["archived"] is True and listed[new]["title"] == "Listed canvas"
+    assert new in listed[new]["url"]
 
 
 def test_open_drafts_per_canvas_are_capped(mcp_client, monkeypatch):

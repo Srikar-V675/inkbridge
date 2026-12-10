@@ -319,6 +319,9 @@ class ApiClient:
     def create_document(self, title: str) -> dict:
         return self._send("POST", "/documents", {"title": title})
 
+    def list_canvases(self, archived: str) -> list[dict]:
+        return self._json(self._get("/documents", {"archived": archived}))
+
     def list_tasks(self, document_id: str | None, status: str | None, limit: int) -> list[dict]:
         path = f"/documents/{self._document(document_id)}/tasks"
         return self._json(self._get(path, {"status": status, "limit": limit}, not_found=NO_CANVAS))[
