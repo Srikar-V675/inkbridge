@@ -2,9 +2,12 @@
 
 import itertools
 import math
+import os
 import random
 import time
 from typing import Any
+
+import pytest
 
 from inkbridge.canvas.strokes import _order, _reversals, analyse, classify
 
@@ -345,20 +348,31 @@ def page_of_824() -> list[dict[str, Any]]:
     return els
 
 
-def test_runs_under_20ms_for_824_elements():
+def test_824_elements_are_classified_by_kind():
     els = page_of_824()
     assert len(els) == 824
-    times = []
-    for _ in range(5):
-        t0 = time.perf_counter()
-        kinds = classify(els)
-        times.append(time.perf_counter() - t0)
-    assert min(times) < 0.020
+    kinds = classify(els)
     counts = {
         k: list(kinds.values()).count(k)
         for k in ("container", "connector", "head", "underline", "scribble")
     }
     assert counts == {"container": 12, "connector": 18, "head": 14, "underline": 20, "scribble": 10}
+
+
+# INK-227: a wall-clock budget fails on a loaded laptop (25 to 47 ms under load 8), so it runs
+# only when asked: INKBRIDGE_PERF=1 pytest tests/test_strokes.py. Shortcut: an absolute budget,
+# not a ratio to a calibration run; upgrade if it is ever run on an idle CI runner.
+@pytest.mark.skipif(
+    os.environ.get("INKBRIDGE_PERF") != "1", reason="perf budget: set INKBRIDGE_PERF=1"
+)
+def test_runs_under_20ms_for_824_elements():
+    els = page_of_824()
+    times = []
+    for _ in range(5):
+        t0 = time.perf_counter()
+        classify(els)
+        times.append(time.perf_counter() - t0)
+    assert min(times) < 0.020
 
 
 def test_bare_long_smooth_stroke_is_connector():
