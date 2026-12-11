@@ -81,3 +81,4 @@ The live list is `/openapi.json` (or `/docs`) on a running server.
 | `INKBRIDGE_QUIET_S`, `INKBRIDGE_OFFER_OPEN_TTL_S` | 3, 60 | offer timing |
 | `INKBRIDGE_DEVICE_LOG` | off | measurement routes and log |
 | `INKBRIDGE_VAULT` | unset | folder the export skill writes into |
+| `INKBRIDGE_XNOTES_DIR` | unset, off | folder of `.xnote` and `.xcanvas` files mirrored read-only into canvases every 5 s (decision 0129) |

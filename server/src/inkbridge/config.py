@@ -138,3 +138,10 @@ def agent_daily_tasks() -> int:
         )
         return 30
     return n
+
+
+def xnotes_dir() -> Path | None:
+    """INKBRIDGE_XNOTES_DIR: folder of .xnote and .xcanvas files to mirror, read-only (INK-182).
+    Unset or blank = off, and nothing reads the folder."""
+    raw = (os.environ.get("INKBRIDGE_XNOTES_DIR") or "").strip()
+    return Path(raw).expanduser() if raw else None

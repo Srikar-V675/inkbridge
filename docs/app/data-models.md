@@ -71,6 +71,7 @@ erDiagram
 | `questions`, `agent_tasks`, `offers` | Ask and agent work queue | |
 | `canvas_memory`, `watches` | canvas brief, change cursor, watched note chunks | |
 | `crops/`, `thumbs/` | chunk PNGs, home thumbnails | rebuilt from ink |
+| `xnotes-mirror.json` | file name to canvas id, size and mtime of each mirrored xnotes file | not rebuilt: losing it makes a new canvas for each file (decision 0129) |
 | `logs/`, `tls/` | device log (flag), local certificate authority | `tls/` holds private keys |
 | Browser IndexedDB | journal of unsent element versions | ink survives a reload or a dead network |
 | Notes in the vault | marker blocks per chunk, ids and hashes in frontmatter | format: `docs/vault-note-format.md` |
