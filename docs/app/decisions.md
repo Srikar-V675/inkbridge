@@ -132,3 +132,4 @@ A new choice gets the next number there and a row here.
 | [0128](../decisions/0128-export-written-note.md) | 2026-11-14 | An export is a written note on top of the source ink |
 | [0129](../decisions/0129-xnotes-folder-mirror.md) | 2026-12-11 | A folder of xnotes files is mirrored read-only into canvases (proposed) |
 | [0130](../decisions/0130-saving-status-timing.md) | 2026-12-11 | "Saving" shows only for a save slower than 1 s, and stays at least 800 ms (revises the quiet bar of 0068) |
+| [0131](../decisions/0131-offer-timers-keep-db-and-stop.md) | 2026-12-11 | An offer timer keeps the database it was armed for, and stops at app shutdown |

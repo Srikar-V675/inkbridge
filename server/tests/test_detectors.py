@@ -645,8 +645,9 @@ def test_scan_now_rearms_when_held(client, monkeypatch):
     from inkbridge.api import offers as offers_api
 
     calls = []
-    monkeypatch.setattr(offers_api, "schedule_scan", calls.append)
-    monkeypatch.setattr(offers_api, "flush", lambda d: None)
+    # scan_now passes the database path on as a second argument
+    monkeypatch.setattr(offers_api, "schedule_scan", lambda d, *_: calls.append(d))
+    monkeypatch.setattr(offers_api, "flush", lambda d, *_: None)
     fresh_chunk(client, "Why is it so?")
     calls.clear()  # saves arm scans too
     offers_api.scan_now("default")

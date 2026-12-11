@@ -15,3 +15,4 @@ curl -s $A/documents/$D/offers; echo
 
 ## Gotchas
 - The `link` task mode names a `link_chunks` tool that does not exist yet.
+- Scan and flush timers are cancelled at app shutdown, and each keeps the database it was armed for (decision 0131, INK-228).
