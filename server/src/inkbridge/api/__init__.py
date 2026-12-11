@@ -71,6 +71,9 @@ async def lifespan(app: FastAPI):
     app.state.ask_worker = ask
     xnotes_stop = threading.Event()
     xnotes_dir = config.xnotes_dir()  # off unless INKBRIDGE_XNOTES_DIR is set (INK-182)
+    if xnotes_dir is not None and not xnotes_dir.is_dir():
+        _log.warning("xnotes mirror off: INKBRIDGE_XNOTES_DIR is not a folder")
+        xnotes_dir = None
     if xnotes_dir is not None:
         threading.Thread(
             target=xnotes_mirror.poll_forever, args=(xnotes_dir, xnotes_stop), daemon=True

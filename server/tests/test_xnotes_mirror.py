@@ -255,6 +255,20 @@ def test_poller_runs_while_the_api_is_up(env, monkeypatch):
     assert "live" in canvases()
 
 
+def test_a_path_that_is_not_a_folder_does_not_start_the_poller(env, monkeypatch):
+    """shortcut: a bad path is only warned about at start-up; fix the env var and restart."""
+    from fastapi.testclient import TestClient
+
+    from inkbridge.api import app
+
+    started = []
+    monkeypatch.setattr(mirror, "poll_forever", lambda *a: started.append(a))
+    monkeypatch.setenv("INKBRIDGE_XNOTES_DIR", str(env / "missing"))
+    with TestClient(app):
+        pass
+    assert started == []
+
+
 def test_absurd_file_does_not_block_the_files_after_it_or_make_empty_canvases(env):
     bad = env / "a-bad.xnote"
     with zipfile.ZipFile(bad, "w") as zf:
