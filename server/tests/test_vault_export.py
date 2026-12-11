@@ -122,7 +122,9 @@ def test_each_block_folds_its_link_and_crop_into_one_callout(client, page):
     note = inknote.parse(text)
     for b in note.blocks:
         lines = text[b.body_start : b.body_end].splitlines()
-        assert not [ln for ln in lines if ln.startswith("[Open in Inkbridge](")]  # no bare link line
+        assert not [
+            ln for ln in lines if ln.startswith("[Open in Inkbridge](")
+        ]  # no bare link line
         i = lines.index("> [!ink]- Source ink")  # one folded callout holds the link and the crop
         assert lines[i + 1].startswith("> [Open in Inkbridge](") and lines[i + 1].endswith(")")
         q = parse_qs(urlparse(lines[i + 1][len("> [Open in Inkbridge](") : -1]).query)
@@ -131,7 +133,11 @@ def test_each_block_folds_its_link_and_crop_into_one_callout(client, page):
 
 
 def test_a_block_without_a_crop_still_folds_its_link(tmp_path):
-    chunk = {"id": "9f2a41c07b3e", "content_hash": "a" * 64, "deep_link": "http://x/?canvas=default&chunk=9f2a41c07b3e"}
+    chunk = {
+        "id": "9f2a41c07b3e",
+        "content_hash": "a" * 64,
+        "deep_link": "http://x/?canvas=default&chunk=9f2a41c07b3e",
+    }
     text = inknote.render_block(chunk, "## Words", vault=tmp_path)
     assert text.splitlines() == [
         f"<!-- ink:9f2a41c07b3e hash:{'a' * 64} -->",
