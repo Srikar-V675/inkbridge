@@ -22,11 +22,11 @@ def imports_db(source: str, package: str = "inkbridge.mcp") -> bool:
                 return True
             if mod == "inkbridge" and any(a.name == "db" for a in node.names):
                 return True
-        elif isinstance(node, ast.Import) and any(is_db(a.name) for a in node.names):
+        # the last clause catches importlib.import_module("inkbridge.db") and __import__(...)
+        elif (isinstance(node, ast.Import) and any(is_db(a.name) for a in node.names)) or (
+            isinstance(node, ast.Constant) and isinstance(node.value, str) and is_db(node.value)
+        ):
             return True
-        elif isinstance(node, ast.Constant) and isinstance(node.value, str):
-            if is_db(node.value):  # importlib.import_module("inkbridge.db"), __import__(...)
-                return True
     return False
 
 
