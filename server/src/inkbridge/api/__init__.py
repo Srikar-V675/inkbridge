@@ -70,18 +70,23 @@ async def lifespan(app: FastAPI):
         ask.start()
     app.state.ask_worker = ask
     xnotes_stop = threading.Event()
+    xnotes_thread = None
     xnotes_dir = config.xnotes_dir()  # off unless INKBRIDGE_XNOTES_DIR is set (INK-182)
     if xnotes_dir is not None and not xnotes_dir.is_dir():
         _log.warning("xnotes mirror off: INKBRIDGE_XNOTES_DIR is not a folder")
         xnotes_dir = None
     if xnotes_dir is not None:
-        threading.Thread(
+        xnotes_thread = threading.Thread(
             target=xnotes_mirror.poll_forever, args=(xnotes_dir, xnotes_stop), daemon=True
-        ).start()
+        )
+        xnotes_thread.start()
     try:
         yield
     finally:
         xnotes_stop.set()
+        # a pass in flight must finish before the next test or a restart
+        if xnotes_thread is not None:
+            xnotes_thread.join(timeout=30)
         lag.cancel()
         activity.configure(None)
         try:
