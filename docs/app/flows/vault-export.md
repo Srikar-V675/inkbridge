@@ -29,6 +29,8 @@ sequenceDiagram
 | `replaced` | chunk id gave way to a successor |
 | `removed`, `new` | gone, or not yet in the note |
 
+Each exported block carries one folded `> [!ink]- Source ink` callout with its deep link and, when saved, its crop (INK-193, layout in `docs/vault-note-format.md`).
+
 - Text outside marker blocks is never touched. A block the user edited is protected: a change to its ink gets a conflict callout, not a rewrite.
 - `inknote.py learn` records hand edits and proposes style rules. Only approved rules are applied.
 - Crop images are opt in.

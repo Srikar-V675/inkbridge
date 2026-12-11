@@ -98,3 +98,5 @@ stateDiagram-v2
     placed --> rejected
     accepted --> placed: unaccept within 60 s
 ```
+
+Browser only, not server state: the key `inkbridge-tool` in localStorage keeps the last drawing tool, ink colour, stroke width and opacity for each device (INK-189, `web/src/lib/toolMemory.ts`). Clearing the key resets them.

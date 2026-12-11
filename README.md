@@ -271,7 +271,7 @@ note for anything non-obvious, and [CLAUDE.md](CLAUDE.md) as the contributor and
 | [DESIGN.md](DESIGN.md) | The UI design system (tokens, rules, components) |
 | [docs/mcp-tools.md](docs/mcp-tools.md) | Every MCP tool and its limits |
 | [docs/vault-note-format.md](docs/vault-note-format.md) | The vault note and block format |
-| [docs/decisions/](docs/decisions/) | Why each non-obvious choice was made, numbered 0001 to 0128 |
+| [docs/decisions/](docs/decisions/) | Why each non-obvious choice was made, numbered 0001 to 0130 |
 | [docs/codewiki/](docs/codewiki/overview.md) | Product-level wiki: flows, data model, API, env vars |
 | [docs/deepdive/](docs/deepdive/README.md) | Code-level walkthrough with file references (a dated snapshot) |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | Version history from v1 to the freeze |
