@@ -282,7 +282,7 @@ def test_throttled_poll_reschedules(client, monkeypatch, gate):
     setup(client, monkeypatch, Reader())
     latest_ink._calls["default"] = [latest_ink.clock()]  # a call just went out
     seen = []
-    monkeypatch.setattr(offers_api, "schedule_scan", seen.append)
+    monkeypatch.setattr(offers_api, "schedule_scan", lambda d, *_: seen.append(d))
     offers_api.scan_now("default")
     assert seen == ["default"]
 

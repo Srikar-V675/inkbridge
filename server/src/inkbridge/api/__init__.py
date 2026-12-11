@@ -87,6 +87,7 @@ async def lifespan(app: FastAPI):
         # a pass in flight must finish before the next test or a restart
         if xnotes_thread is not None:
             xnotes_thread.join(timeout=30)
+        offers.stop()  # pending offer and scan timers must not fire after the app is gone
         lag.cancel()
         activity.configure(None)
         try:

@@ -6,6 +6,8 @@ attention allows it and Focus is off. Updates reach the browser only for offers 
 
 import logging
 import threading
+import time
+from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query
@@ -27,6 +29,7 @@ _seen_session: dict[str, str] = {}
 _timers: dict[str, threading.Timer] = {}
 _ARM_TIMERS = True
 DETECT_DEBOUNCE_S = 2.0  # hypothesis (decision 0091)
+_TIMER_NAME = "inkbridge-offers-timer"  # stop() finds these threads by name
 _scans: dict[str, threading.Timer] = {}
 _scan_lock = threading.Lock()  # guards _scans
 _scan_locks: dict[str, threading.Lock] = {}  # one running scan per document
@@ -50,13 +53,32 @@ class FocusIn(_Strict):
 
 
 def _arm(document_id: str, wait: float) -> threading.Timer:
-    t = threading.Timer(wait + 0.05, flush, [document_id])
+    # the timer keeps the database it was armed for, not whichever one is current when it fires
+    t = threading.Timer(wait + 0.05, flush, [document_id, config.db_path()])
+    t.name = _TIMER_NAME
     t.daemon = True
     t.start()
     return t
 
 
-def flush(document_id: str) -> None:
+def stop(timeout: float = 5.0) -> None:
+    """Cancel pending offer timers and wait out running ones, so none outlives the app (or a test)."""
+    deadline = time.monotonic() + timeout
+    while True:
+        for t in [*_timers.values(), *_scans.values()]:
+            t.cancel()  # a scan that re-arms during the wait is cancelled on the next pass
+        _timers.clear()
+        with _scan_lock:
+            _scans.clear()
+        me = threading.current_thread()
+        live = [t for t in threading.enumerate() if t.name == _TIMER_NAME and t is not me]
+        if not live or time.monotonic() > deadline:
+            return
+        for t in live:
+            t.join(max(0.0, deadline - time.monotonic()))
+
+
+def flush(document_id: str, path: Path | None = None) -> None:
     """Push open offers if the gate is open; otherwise arm one timer for the rest of the quiet window."""
     if not config.offers_enabled():
         return
@@ -67,7 +89,7 @@ def flush(document_id: str) -> None:
     if _seen_session.get(document_id) != session:  # a new page: it gets everything again
         _seen_session[document_id] = session
         pushed[document_id] = set()
-    conn = db.connect()
+    conn = db.connect(path)
     try:
         swept: list[dict] = []
         offers_db.list_offers(conn, document_id, "open", swept)
@@ -101,7 +123,7 @@ def publish_updates(rows: list[dict]) -> None:
             hub.publish(o["document_id"], {"type": "offer.updated", "offer": o})
 
 
-def scan_now(document_id: str) -> None:
+def scan_now(document_id: str, path: Path | None = None) -> None:
     """Run the detectors on their own connection and push what they made. Never raises."""
     if not config.offers_enabled():
         return
@@ -111,7 +133,7 @@ def scan_now(document_id: str) -> None:
         lock = _scan_locks.setdefault(document_id, threading.Lock())
     try:
         with lock:  # seen-check and create_offer are separate: two scans would duplicate
-            conn = db.connect()
+            conn = db.connect(path)
             try:
                 log.info("scan doc=%s %s", document_id, detectors.scan_counts(conn, document_id))
                 superseded, ops = supersede.run(conn, document_id)
@@ -121,27 +143,28 @@ def scan_now(document_id: str) -> None:
                     if gate.state(document_id) == "quiet" and gate.can_push(document_id):
                         extra = latest_ink.poll(conn, document_id)
                         if not extra and latest_ink.pending(conn, document_id):
-                            schedule_scan(document_id)  # throttled or dropped: look again later
+                            # throttled or dropped: look again later
+                            schedule_scan(document_id, path)
                     elif gate.state(document_id) != "none" and latest_ink.pending(
                         conn, document_id
                     ):
-                        schedule_scan(document_id)  # wait out the quiet window
+                        schedule_scan(document_id, path)  # wait out the quiet window
                 changed = detectors.run(
                     conn, document_id, hub.session_start(document_id), extra=extra
                 )
                 if detectors.held_unstable(conn, document_id):
-                    schedule_scan(document_id)  # ink still changing: look again (INK-199)
+                    schedule_scan(document_id, path)  # ink still changing: look again (INK-199)
             finally:
                 conn.close()
         publish_updates(superseded + changed)
         for op in ops:
             hub.publish(document_id, updated_message(op))
-        flush(document_id)
+        flush(document_id, path)
     except Exception:
         log.exception("detector scan failed doc=%s", document_id)
 
 
-def schedule_scan(document_id: str) -> None:
+def schedule_scan(document_id: str, path: Path | None = None) -> None:
     """Debounce: each save or reading re-arms one timer, so a burst scans once, off the save path."""
     if not _ARM_TIMERS or not config.offers_enabled():
         return
@@ -149,7 +172,9 @@ def schedule_scan(document_id: str) -> None:
         old = _scans.pop(document_id, None)
         if old:
             old.cancel()
-        t = threading.Timer(DETECT_DEBOUNCE_S, scan_now, [document_id])
+        # the scan keeps the database it was armed for (see _arm); a re-arm passes it on
+        t = threading.Timer(DETECT_DEBOUNCE_S, scan_now, [document_id, path or config.db_path()])
+        t.name = _TIMER_NAME
         t.daemon = True
         t.start()
         _scans[document_id] = t
