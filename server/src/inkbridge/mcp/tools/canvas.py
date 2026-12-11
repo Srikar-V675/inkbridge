@@ -28,6 +28,23 @@ def create_canvas(
 
 
 @mcp.tool()
+def list_canvases(
+    archived: Annotated[
+        Literal["false", "true", "all"], Field(description="Which canvases to list")
+    ] = "false",
+) -> str:
+    """List the canvases, newest edit first: id, title, updated_at, chunk_count, archived, url.
+
+    Use an id from here as `document_id` in the other tools.
+    """
+    try:
+        canvases = get_client().list_canvases(archived)
+    except ApiError as e:
+        raise ToolError(str(e)) from e
+    return _dump({"canvases": canvases})
+
+
+@mcp.tool()
 def search(
     query: Annotated[str, Field(min_length=1, description="Words to find in transcriptions")],
     limit: Annotated[int, Field(ge=1, le=100)] = 10,
