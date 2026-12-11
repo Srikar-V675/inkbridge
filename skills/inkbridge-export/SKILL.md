@@ -123,8 +123,8 @@ If it is not there, ask the user for the repo path.
      (prefer the chunk's `latex` for maths). Leave out a chunk only if it is noise, or a
      `kind: connector` chunk (a loose arrow).
 5. Do not save crops unless the user asks for image previews (then run
-   `python3 $H crops /tmp/inkb/canvas.json --vault "$INKBRIDGE_VAULT"` before step 6; each block
-   gets a folded `Source ink` callout).
+   `python3 $H crops /tmp/inkb/canvas.json --vault "$INKBRIDGE_VAULT"` before step 6; each block's
+   folded `Source ink` callout then also embeds the crop).
 6. Build and check the note:
    `python3 $H new /tmp/inkb/canvas.json /tmp/inkb/bodies.json --note /tmp/inkb/note.md --title "TITLE" --vault "$INKBRIDGE_VAULT" --index "[[X.base]]" --relates "[[A]]" --summary "WHAT IT HOLDS" --out "$INKBRIDGE_VAULT/content/library/TITLE.md"`,
    then `python3 $H validate "$INKBRIDGE_VAULT/content/library/TITLE.md" --strict` (it must print

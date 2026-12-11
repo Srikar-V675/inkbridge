@@ -30,4 +30,11 @@ describe("initialAppState", () => {
   it("never carries elements", () => {
     assert.ok(!("elements" in initialAppState(null)));
   });
+  it("restores the remembered tool, ink colour and width before first paint", () => {
+    const a = initialAppState(null, { tool: "rectangle", strokeColor: "#2e2d2b", strokeWidth: 4, opacity: 100 }) as Record<string, unknown>;
+    assert.deepEqual(a.activeTool, { type: "rectangle", customType: null, locked: false, lastActiveTool: null });
+    assert.equal(a.currentItemStrokeColor, "#2e2d2b");
+    assert.equal(a.currentItemStrokeWidth, 4);
+    assert.equal(a.currentItemOpacity, 100);
+  });
 });

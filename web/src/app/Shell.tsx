@@ -5,6 +5,7 @@ import { CaptureUpdateAction } from "@excalidraw/excalidraw";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { readRoute } from "../lib/route";
 import { PaperDots } from "./PaperDots";
+import { loadTool } from "../lib/toolMemory";
 import { PropsCard } from "./props/PropsCard";
 import { loadFont, measure } from "./props/measureText";
 import { createPropsStore } from "./props/propsStore";
@@ -41,6 +42,7 @@ export function Shell({ api, title, status, chunks, overlays, onAsk, askOpen, ch
       container: () => document.querySelector(".excalidraw"),
       makeKey: (init) => new KeyboardEvent("keydown", init),
       deepLink: Boolean(readRoute().chunk),
+      remembered: loadTool(window.localStorage) != null,
       frame: (cb) => {
         const id = requestAnimationFrame(cb);
         return () => cancelAnimationFrame(id);

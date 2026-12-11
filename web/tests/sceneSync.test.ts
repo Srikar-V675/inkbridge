@@ -170,6 +170,19 @@ describe("SceneSync", () => {
     assert.equal(h.sync.settledVersion(), null);
   });
 
+  it("a save still unacknowledged after a second says Saving…, then Saved once it is acked (INK-190)", async () => {
+    const d = deferred();
+    const h = harness([json(200, { version: 0, elements: [] }), d.next]);
+    await h.sync.load();
+    await h.edit([el("a", 1)]);
+    await h.send(); // request hangs
+    mock.timers.tick(2000);
+    assert.equal(h.states.at(-1), "saving");
+    d.release(json(200, { version: 1 }));
+    await settle();
+    assert.equal(h.states.at(-1), "saved");
+  });
+
   it("an ack marks the entries and settles the scene; an answer with newer elements reaches onReload", async () => {
     const h = harness([
       json(200, { version: 1, elements: [el("x", 1)] }),
