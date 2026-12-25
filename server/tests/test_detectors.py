@@ -700,6 +700,9 @@ def test_scan_publishes_the_lapse_of_a_pushed_offer(client, monkeypatch):
     chunks(client, "Why is it so?")
     (o,) = run()
     _backdate_offers(61)
+    # the page was already open: a first look at a page forgets what was pushed before
+    session = api_offers.hub.session_start("default")
+    monkeypatch.setitem(api_offers._seen_session, "default", session)
     api_offers.pushed["default"] = {o["id"]}
     sent = []
     monkeypatch.setattr(api_offers.hub, "publish", lambda d, m: sent.append(m))

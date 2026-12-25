@@ -10,6 +10,8 @@
 | [flows/ask.md](flows/ask.md) | a question from the page to an answer |
 | [flows/drafts.md](flows/drafts.md) | an agent draws, the user accepts or rejects |
 | [interfaces.md](interfaces.md) | HTTP, WebSocket, MCP tools, commands, variables |
+| [rules.md](rules.md) | what must never break: ink, hashes, drafts, design |
+| [working-here.md](working-here.md) | every command in detail, and the workflow |
 | [runbook.md](runbook.md) | run, check, fix |
 | [decisions.md](decisions.md) | why |
 
