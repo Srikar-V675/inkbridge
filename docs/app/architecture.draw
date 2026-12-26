@@ -1,0 +1,23 @@
+architecture inkbridge
+look orbit
+Canvas: web/, keeps a journal @react
+xnotes folder: read only @folder-input
+Agent: reads and drafts @claude
+Export skill: inknote.py @claude
+box One server process @python
+  API: owns all data @fastapi *
+  inkbridge-mcp: HTTP only @model-context-protocol
+  Reader: background thread @python
+  SQLite and crops: scenes, readings @sqlite
+end
+Reader model: ink to text @lucide/scan-text
+Vault: the user's notes @obsidian
+Canvas <=> API: ink
+API => Reader: wakes
+Reader => Reader model: crops
+API => SQLite and crops
+inkbridge-mcp -> API: reads and drafts
+Agent -> inkbridge-mcp
+Export skill -> API: reads
+Export skill -> Vault: writes notes
+xnotes folder --> API: off by default
