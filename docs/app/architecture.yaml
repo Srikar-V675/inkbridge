@@ -1,0 +1,25 @@
+# The source of architecture.png. The tool that draws it is kit/draw in the maintainer's factory repo.
+title: inkbridge
+nodes:
+  xnotes: {at: [0, 0], icon: lucide/notebook-pen, name: xnotes folder,  role: read only}
+  canvas: {at: [0, 1], icon: react,               name: Canvas,         role: "web/, keeps a journal"}
+  skill:  {at: [0, 2], icon: claude,              name: Export skill,   role: inknote.py}
+  vault:  {at: [0, 3], icon: obsidian,            name: Vault,          role: the user's notes}
+  api:    {at: [1, 1], icon: fastapi,             name: API,            role: owns all data}
+  mcp:    {at: [2, 0], icon: model-context-protocol,                 name: inkbridge-mcp,  role: HTTP only}
+  agent:  {at: [3, 0], icon: claude,              name: Agent,          role: reads and drafts}
+  reader: {at: [2, 1], icon: python,              name: Reader,         role: background thread}
+  model:  {at: [3, 1], icon: lucide/scan-text,    name: Reader model,   role: ink to text}
+  db:     {at: [2, 2], icon: sqlite,              name: SQLite and crops, role: "scenes, readings"}
+groups:
+  - {name: One server process, icon: python, from: [1, 1], to: [2, 2]}
+edges:
+  - {from: canvas, to: api,    label: ink, kind: main, both: true}
+  - {from: api,    to: reader, label: wakes, kind: main}
+  - {from: reader, to: model,  label: crops, kind: main}
+  - {from: api,    to: db,     kind: main}
+  - {from: mcp,    to: api,    label: reads and drafts}
+  - {from: agent,  to: mcp}
+  - {from: skill,  to: api,    label: reads}
+  - {from: skill,  to: vault,  label: writes notes}
+  - {from: xnotes, to: api,    label: off by default, kind: planned}
