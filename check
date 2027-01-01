@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Every check of this repo, in one command. Same on a laptop, in the factory and on GitHub.
+set -uo pipefail
+cd "$(dirname "$0")"
+fail=0
+step() { local name=$1 out; shift; if out=$("$@" 2>&1); then echo "ok    $name"; else echo "FAIL  $name"; tail -40 <<<"$out"; fail=1; fi; }
+skip() { echo "skip  $1 ($2)"; }
+secrets() { ! git grep -nIE 'ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{60}|sk-ant-[A-Za-z0-9-]{20}|AKIA[0-9A-Z]{16}|[0-9]{9,10}:AA[A-Za-z0-9_-]{33}|BEGIN (RSA |OPENSSH |EC )?PRIVATE KEY' -- . ':!check'; }
+
+step "no secrets" secrets
+pics() { local y p bad=0; for y in docs/app/*.draw; do p="${y%.draw}.png"; [ ! -f "$p" ] || grep -qa "$(sha256sum <"$y" | cut -c1-16)" "$p" || { echo "$p is older than $y: draw it again, skill draw"; bad=1; }; done; return $bad; }
+step "pictures fit their source" pics
+[ -d web/node_modules ] || step "web install" npm --prefix web ci --silent
+step "server lint" uv run -q --directory server ruff check . ../eval
+step "server tests" uv run -q --directory server --with pytest-xdist pytest -q -n auto
+step "web lint" npm --prefix web run -s lint
+step "web tests" npm --prefix web test --silent
+step "web build" npm --prefix web run -s build
+
+exit $fail

@@ -1,6 +1,6 @@
 # Inkbridge
 
-[![CI](https://github.com/Srikar-V675/inkbridge/actions/workflows/ci.yml/badge.svg)](https://github.com/Srikar-V675/inkbridge/actions/workflows/ci.yml)
+[![CI](https://github.com/Srikar-V675/inkbridge/actions/workflows/check.yml/badge.svg)](https://github.com/Srikar-V675/inkbridge/actions/workflows/check.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **Your handwriting, readable by an AI agent, and traceable into your notes.**
@@ -249,7 +249,7 @@ make lint         # ruff, oxlint, tsc
 ```
 
 CI runs the same lint, test and build. One ticket per branch (`feat|fix|chore|docs/INK-xxx-slug`), a decision
-note for anything non-obvious, and [CLAUDE.md](CLAUDE.md) as the contributor and agent guide.
+note for anything non-obvious, and [AGENTS.md](AGENTS.md) as the contributor and agent guide.
 
 ## Layout
 
@@ -267,7 +267,7 @@ note for anything non-obvious, and [CLAUDE.md](CLAUDE.md) as the contributor and
 
 | Read | For |
 |---|---|
-| [CLAUDE.md](CLAUDE.md) | Architecture, invariants, config, workflow; the guide for contributors and agents |
+| [AGENTS.md](AGENTS.md) | Architecture, invariants, config, workflow; the guide for contributors and agents |
 | [DESIGN.md](DESIGN.md) | The UI design system (tokens, rules, components) |
 | [docs/mcp-tools.md](docs/mcp-tools.md) | Every MCP tool and its limits |
 | [docs/vault-note-format.md](docs/vault-note-format.md) | The vault note and block format |

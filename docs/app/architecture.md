@@ -1,5 +1,9 @@
 # inkbridge: architecture
 
+![The canvas and every agent reach the data only through the API. A background thread sends crops to the reader model. The dashed line is off by default.](architecture.png)
+
+The picture is drawn from `architecture.draw`: change that file, never the picture.
+
 ## Components
 ```mermaid
 flowchart TD

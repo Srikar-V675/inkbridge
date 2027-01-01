@@ -3,7 +3,7 @@
 | Path | What | Kept current by |
 |---|---|---|
 | [../README.md](../README.md) | The story, status, limits and future scope | by hand |
-| [../CLAUDE.md](../CLAUDE.md) | Architecture, invariants, config, workflow | by hand, same PR as the code |
+| [../AGENTS.md](../AGENTS.md) | Where everything is; the rules are in [app/rules.md](app/rules.md) | by hand, same PR as the code |
 | [mcp-tools.md](mcp-tools.md) | Every MCP tool | by hand, same PR as the tool |
 | [vault-note-format.md](vault-note-format.md) | The vault note and block format | by hand |
 | [decisions/](decisions/) | One numbered note per non-obvious decision | append only |

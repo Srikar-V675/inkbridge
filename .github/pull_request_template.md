@@ -1,9 +1,18 @@
-## What and why
+<!-- Fill every section. Write "none" or "not done", never delete one. No tool or model names. -->
+## Ticket
 
-<!-- One or two sentences. Link the issue or doc section if there is one. -->
+## What changed
+One short paragraph a user understands.
 
-## Checks
+## Proof
+| Done when | How it was proven | Result |
+|---|---|---|
 
-- [ ] `make lint` and `make test` pass
-- [ ] Agent write paths still only add draft elements (no edit or delete of user ink)
-- [ ] Docs or `CLAUDE.md` updated if behaviour or structure changed
+## Screenshots
+Before and after, same page, same size, test data. Or "no screen changed".
+
+## Decided without asking
+| Choice | Why | Cost to undo |
+|---|---|---|
+
+## Not checked, and risks

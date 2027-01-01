@@ -23,7 +23,7 @@ flowchart LR
 | Export | a note with one marked block per chunk, re-export rewrites only what changed |
 
 ## State
-- Feature freeze since 13 Nov 2026. Later fixes are listed in `CLAUDE.md`.
+- Feature freeze since 13 Nov 2026. Later fixes are listed in `docs/CHANGELOG.md`.
 - Proactive offers are built but off by default (`INKBRIDGE_OFFERS`).
 - Machine reading is off until a canvas is listed in `INKBRIDGE_RECOGNIZE_DOCUMENTS`.
 - The server has no login. Anyone who can reach its port can read and change canvases, so run it only on a network you trust.
